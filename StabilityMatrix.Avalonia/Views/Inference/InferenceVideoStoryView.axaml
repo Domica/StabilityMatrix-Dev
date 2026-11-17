@@ -1,0 +1,1564 @@
+﻿<dock:DockUserControlBase
+    x:Class="StabilityMatrix.Avalonia.Views.Inference.InferenceVideoStoryView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="clr-namespace:StabilityMatrix.Avalonia.Controls"
+    xmlns:converters="clr-namespace:StabilityMatrix.Avalonia.Converters"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:dock="clr-namespace:StabilityMatrix.Avalonia.Controls.Dock"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:mocks="clr-namespace:StabilityMatrix.Avalonia.DesignData"
+    xmlns:modelsInference="clr-namespace:StabilityMatrix.Avalonia.Models.Inference"
+    xmlns:vmInference="clr-namespace:StabilityMatrix.Avalonia.ViewModels.Inference"
+    d:DataContext="{x:Static mocks:DesignData.InferenceVideoStoryViewModel}"
+    d:DesignHeight="800"
+    d:DesignWidth="1200"
+    x:DataType="vmInference:InferenceVideoStoryViewModel"
+    Focusable="True"
+    mc:Ignorable="d">
+
+    <dock:DockUserControlBase.Resources>
+        <converters:PathToImageConverter x:Key="PathToImage" />
+    </dock:DockUserControlBase.Resources>
+
+    <Grid Margin="2,0,2,8">
+        <DockControl
+            x:Name="Dock"
+            InitializeFactory="True"
+            InitializeLayout="True">
+            <DockControl.Factory>
+                <Factory />
+            </DockControl.Factory>
+
+            <RootDock
+                x:Name="Root"
+                DefaultDockable="{Binding #MainLayout}"
+                Id="Root"
+                IsCollapsable="False">
+
+                <ProportionalDock
+                    x:Name="MainLayout"
+                    Id="MainLayout"
+                    Orientation="Horizontal">
+
+                    <!--  ======================= 1. Story model selector + clip queue =======================  -->
+                    <ToolDock
+                        x:Name="QueuePane"
+                        Alignment="Left"
+                        Id="QueuePane"
+                        Proportion="0.26">
+                        <Tool
+                            x:Name="QueueTool"
+                            Title="Story Model &amp; Clip Queue"
+                            x:DataType="Tool"
+                            CanClose="False"
+                            Id="QueueTool">
+                            <Grid
+                                Margin="0,0,8,8"
+                                x:CompileBindings="False"
+                                DataContext="{Binding ElementName=Dock, Path=DataContext}"
+                                RowDefinitions="Auto,Auto,*,Auto,Auto,Auto,Auto">
+
+                                <!--  Story model selector  -->
+                                <StackPanel
+                                    Grid.Row="0"
+                                    Margin="0,4,0,8"
+                                    Spacing="6">
+                                    <TextBlock
+                                        FontSize="13"
+                                        FontWeight="SemiBold"
+                                        Text="Story model" />
+                                    <Grid ColumnDefinitions="Auto,*">
+                                        <TextBlock
+                                            Grid.Column="0"
+                                            Margin="0,0,8,0"
+                                            VerticalAlignment="Center"
+                                            Text="Model" />
+                                        <ComboBox
+                                            Grid.Column="1"
+                                            MinWidth="140"
+                                            ItemsSource="{Binding StoryModels}"
+                                            SelectedItem="{Binding StoryModel}"
+                                            ToolTip.Tip="Wan 2.2 uses a ComfyUI image-to-video graph; MiniMax H3 reuses the Director workflow." />
+                                    </Grid>
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <CheckBox Content="Chain all clips into one session video" IsChecked="{Binding ChainSession}" />
+                                        <CheckBox Content="Disable audio" IsChecked="{Binding DisableAudio}" />
+                                    </StackPanel>
+                                </StackPanel>
+
+                                <TextBlock
+                                    Grid.Row="1"
+                                    Margin="0,4,0,6"
+                                    FontSize="11"
+                                    Foreground="#888888"
+                                    Text="Clips run top to bottom. Each clip can carry its own prompt/duration/seed. Long clips are split into chunks and re-joined." />
+                                <ListBox
+                                    Grid.Row="2"
+                                    ItemsSource="{Binding Clips}"
+                                    SelectedItem="{Binding SelectedClip}">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate x:CompileBindings="False">
+                                            <Border
+                                                Margin="2"
+                                                Padding="8,6"
+                                                Background="#22FFFFFF"
+                                                CornerRadius="4">
+                                                <StackPanel Spacing="3">
+                                                    <TextBlock
+                                                        Text="{Binding DisplayTitle}"
+                                                        TextTrimming="CharacterEllipsis"
+                                                        ToolTip.Tip="{Binding Prompt}" />
+                                                    <StackPanel Orientation="Horizontal" Spacing="10">
+                                                        <TextBlock
+                                                            FontSize="10"
+                                                            Foreground="#999999"
+                                                            Text="{Binding Seconds, StringFormat='{}{0:0.0}s'}" />
+                                                        <TextBlock
+                                                            FontSize="10"
+                                                            Foreground="#999999"
+                                                            Text="{Binding Seed, StringFormat='seed {0}'}" />
+                                                        <TextBlock
+                                                            FontSize="10"
+                                                            Foreground="#8ab4f8"
+                                                            Text="{Binding Status}" />
+                                                    </StackPanel>
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+
+                                <!--  Queue editing  -->
+                                <WrapPanel
+                                    Grid.Row="3"
+                                    Margin="0,6,0,0"
+                                    Orientation="Horizontal">
+                                    <WrapPanel.Styles>
+                                        <Style Selector="Button">
+                                            <Setter Property="Margin" Value="0,2,4,2" />
+                                            <Setter Property="Padding" Value="9,5" />
+                                        </Style>
+                                    </WrapPanel.Styles>
+                                    <Button Command="{Binding AddClipCommand}" Content="Add clip" />
+                                    <Button Command="{Binding RemoveClipCommand}" Content="Remove" />
+                                    <Button Command="{Binding MoveClipUpCommand}" Content="Up" />
+                                    <Button Command="{Binding MoveClipDownCommand}" Content="Down" />
+                                    <Button Command="{Binding ClearClipsCommand}" Content="Clear" />
+                                </WrapPanel>
+
+                                <!--  Import / export queue  -->
+                                <WrapPanel Grid.Row="4" Margin="0,2,0,0">
+                                    <WrapPanel.Styles>
+                                        <Style Selector="Button">
+                                            <Setter Property="Margin" Value="0,2,4,2" />
+                                            <Setter Property="Padding" Value="9,5" />
+                                        </Style>
+                                    </WrapPanel.Styles>
+                                    <Button
+                                        Command="{Binding ImportQueueCommand}"
+                                        Content="Import queue"
+                                        ToolTip.Tip="Import a Wan2gp-style queue.json (array of clip objects)" />
+                                    <Button
+                                        Command="{Binding ExportQueueCommand}"
+                                        Content="Export queue"
+                                        ToolTip.Tip="Export the current clip queue as JSON" />
+                                </WrapPanel>
+
+                                <TextBlock
+                                    Grid.Row="5"
+                                    Margin="0,6,0,0"
+                                    FontSize="11"
+                                    Foreground="#888888"
+                                    Text="{Binding StatusText}"
+                                    TextWrapping="Wrap" />
+                                <TextBlock
+                                    Grid.Row="6"
+                                    Margin="0,2,0,0"
+                                    FontSize="11"
+                                    FontWeight="SemiBold"
+                                    Foreground="#8ab4f8"
+                                    Text="{Binding CurrentChunkStatus}"
+                                    TextWrapping="Wrap" />
+                            </Grid>
+                        </Tool>
+                    </ToolDock>
+
+                    <ProportionalDockSplitter x:Name="Splitter1" Id="Splitter1" />
+
+                    <!--  ======================= 2. Clip editor + global settings =======================  -->
+                    <ProportionalDock
+                        x:Name="EditorLayout"
+                        Id="EditorLayout"
+                        Orientation="Vertical"
+                        Proportion="0.46">
+
+                        <!--  Selected clip editor  -->
+                        <ToolDock
+                            x:Name="ClipPane"
+                            Alignment="Top"
+                            Id="ClipPane"
+                            Proportion="0.52">
+                            <Tool
+                                x:Name="ClipTool"
+                                Title="Selected Clip"
+                                x:DataType="Tool"
+                                CanClose="False"
+                                Id="ClipTool">
+                                <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                                    <StackPanel
+                                        Margin="0,0,8,8"
+                                        x:CompileBindings="False"
+                                        DataContext="{Binding ElementName=Dock, Path=DataContext}"
+                                        Spacing="8">
+
+                                        <TextBlock
+                                            FontSize="13"
+                                            FontWeight="SemiBold"
+                                            Text="Selected clip" />
+
+                                        <!--  Label + Prompt  -->
+                                        <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto">
+                                            <TextBlock
+                                                Margin="0,0,8,0"
+                                                VerticalAlignment="Center"
+                                                Text="Label" />
+                                            <TextBox
+                                                Grid.Column="1"
+                                                Text="{Binding SelectedClip.Label}"
+                                                Watermark="Optional short name shown in the queue" />
+                                        </Grid>
+
+                                        <TextBlock
+                                            Margin="0,2,0,0"
+                                            FontSize="11"
+                                            Foreground="#888888"
+                                            Text="Prompt (Wan 2.2 descriptive / MiniMax H3 structured)" />
+                                        <TextBox
+                                            MinHeight="120"
+                                            AcceptsReturn="True"
+                                            Text="{Binding SelectedClip.Prompt}"
+                                            TextWrapping="Wrap"
+                                            Watermark="Describe the shot for this clip..." />
+
+                                        <TextBlock
+                                            Margin="0,2,0,0"
+                                            FontSize="11"
+                                            Foreground="#888888"
+                                            Text="Description (used as prompt when Prompt is empty)" />
+                                        <TextBox
+                                            MinHeight="70"
+                                            AcceptsReturn="True"
+                                            Text="{Binding SelectedClip.Description}"
+                                            TextWrapping="Wrap"
+                                            Watermark="Optional description..." />
+
+                                        <!--  Prompt splitter: turn one long prompt into per-chunk beats  -->
+                                        <StackPanel
+                                            Margin="0,4,0,0"
+                                            Orientation="Horizontal"
+                                            Spacing="6">
+                                            <Button
+                                                Padding="10,5"
+                                                Command="{Binding SplitPromptIntoBeatsCommand}"
+                                                Content="Split prompt into beats"
+                                                ToolTip.Tip="Splits the Prompt/Description into per-chunk beats using sentence/comma boundaries. Each beat is sent to its own Wan 2.2 chunk instead of repeating one prompt." />
+                                            <TextBlock
+                                                VerticalAlignment="Center"
+                                                FontSize="11"
+                                                Foreground="#8ab4f8"
+                                                Text="{Binding SelectedClip.ChunkBeats.Count, StringFormat='{}{0} beat(s)'}" />
+                                            <TextBlock
+                                                VerticalAlignment="Center"
+                                                FontSize="10"
+                                                Foreground="#777777"
+                                                Text="(one beat per MaxChunkSeconds chunk)" />
+                                        </StackPanel>
+
+                                        <ItemsControl
+                                            MinHeight="0"
+                                            MaxHeight="90"
+                                            ItemsSource="{Binding SelectedClip.ChunkBeats}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <WrapPanel Orientation="Horizontal" />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="modelsInference:VideoStoryBeat">
+                                                    <StackPanel
+                                                        Margin="2"
+                                                        Orientation="Horizontal"
+                                                        Spacing="4">
+                                                        <!--  Beat text: editable TextBox or read-only button  -->
+                                                        <Grid MaxWidth="230">
+                                                            <TextBox
+                                                                MaxWidth="200"
+                                                                FontSize="10"
+                                                                IsVisible="{Binding IsEditing}"
+                                                                Text="{Binding Prompt, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                                TextWrapping="NoWrap"
+                                                                ToolTip.Tip="Edit this beat's prompt" />
+                                                            <Button
+                                                                MaxWidth="200"
+                                                                Padding="3,1"
+                                                                HorizontalContentAlignment="Left"
+                                                                Background="Transparent"
+                                                                BorderBrush="#444444"
+                                                                BorderThickness="1"
+                                                                Command="{Binding ToggleEditCommand}"
+                                                                Content="{Binding Prompt}"
+                                                                FontSize="10"
+                                                                IsVisible="{Binding !IsEditing}"
+                                                                ToolTip.Tip="Click to edit this beat's prompt" />
+                                                        </Grid>
+
+                                                        <!--  Per-beat start image  -->
+                                                        <StackPanel Orientation="Horizontal" Spacing="2">
+                                                            <Image
+                                                                Width="22"
+                                                                Height="22"
+                                                                Source="{Binding ImagePath, Converter={StaticResource PathToImage}, TargetNullValue={x:Null}, FallbackValue={x:Null}}"
+                                                                Stretch="Uniform"
+                                                                ToolTip.Tip="{Binding ImagePath}" />
+                                                            <Button
+                                                                Padding="3,1"
+                                                                Command="{Binding $parent[ItemsControl].DataContext.AddBeatImageCommand}"
+                                                                CommandParameter="{Binding .}"
+                                                                Content="+"
+                                                                FontSize="8"
+                                                                ToolTip.Tip="Set start image for this beat" />
+                                                            <Button
+                                                                Padding="3,1"
+                                                                Command="{Binding $parent[ItemsControl].DataContext.ClearBeatImageCommand}"
+                                                                CommandParameter="{Binding .}"
+                                                                Content="✕"
+                                                                FontSize="8"
+                                                                ToolTip.Tip="Clear start image for this beat" />
+                                                        </StackPanel>
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+
+                                        <!--  Duration / seed / continuity  -->
+                                        <WrapPanel Orientation="Horizontal">
+                                            <WrapPanel.Styles>
+                                                <Style Selector="TextBlock">
+                                                    <Setter Property="VerticalAlignment" Value="Center" />
+                                                    <Setter Property="Margin" Value="0,0,4,0" />
+                                                </Style>
+                                                <Style Selector="NumericUpDown">
+                                                    <Setter Property="Margin" Value="4,2,12,2" />
+                                                    <Setter Property="Width" Value="110" />
+                                                </Style>
+                                            </WrapPanel.Styles>
+                                            <TextBlock Text="Seconds" />
+                                            <NumericUpDown
+                                                FormatString="0.0"
+                                                Increment="0.5"
+                                                Maximum="600"
+                                                Minimum="0.5"
+                                                Value="{Binding SelectedClip.Seconds}" />
+                                            <TextBlock Text="Seed (-1 = auto)" />
+                                            <NumericUpDown
+                                                Increment="1"
+                                                Maximum="999999999"
+                                                Minimum="-1"
+                                                Value="{Binding SelectedClip.Seed}" />
+                                            <TextBlock VerticalAlignment="Center" Text="Continuity" />
+                                            <ComboBox
+                                                MinWidth="140"
+                                                ItemsSource="{Binding ContinuityModes}"
+                                                SelectedItem="{Binding SelectedClip.ContinuityMode}"
+                                                ToolTip.Tip="inherit = use session default. last_frame = feed previous clip's last frame as start image. none = independent. manual = use reference images below." />
+                                            <TextBlock
+                                                Margin="8,0,0,0"
+                                                VerticalAlignment="Center"
+                                                FontSize="11"
+                                                Foreground="#888888"
+                                                Text="Per-clip mode overrides the session default." />
+                                        </WrapPanel>
+
+                                        <!--  Reference images  -->
+                                        <TextBlock
+                                            Margin="0,6,0,2"
+                                            FontSize="11"
+                                            Foreground="#888888"
+                                            Text="Reference images (manual / last_frame continuity)" />
+                                        <ItemsControl x:CompileBindings="False" ItemsSource="{Binding SelectedClip.ReferenceImagePaths}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <WrapPanel Orientation="Horizontal" />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border
+                                                        Margin="3"
+                                                        BorderBrush="#444444"
+                                                        BorderThickness="1"
+                                                        CornerRadius="3">
+                                                        <Grid>
+                                                            <Image
+                                                                Width="92"
+                                                                Height="92"
+                                                                Source="{Binding ., Converter={StaticResource PathToImage}}"
+                                                                Stretch="Uniform" />
+                                                            <Button
+                                                                Margin="1"
+                                                                Padding="5,1"
+                                                                HorizontalAlignment="Right"
+                                                                VerticalAlignment="Top"
+                                                                Background="#CC222222"
+                                                                Command="{Binding $parent[ItemsControl].DataContext.RemoveReferenceImageCommand}"
+                                                                CommandParameter="{Binding .}"
+                                                                Content="✕"
+                                                                FontSize="10"
+                                                                ToolTip.Tip="Remove this reference image" />
+                                                        </Grid>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <Button
+                                                Padding="10,5"
+                                                Command="{Binding AddReferenceImageCommand}"
+                                                Content="Add image(s)"
+                                                ToolTip.Tip="Add one or more local reference images" />
+                                            <Button
+                                                Padding="10,5"
+                                                Command="{Binding ClearReferenceImagesCommand}"
+                                                Content="Clear"
+                                                ToolTip.Tip="Remove all reference images from this clip" />
+                                            <TextBlock
+                                                VerticalAlignment="Center"
+                                                FontSize="11"
+                                                Foreground="#8ab4f8"
+                                                Text="{Binding SelectedClip.ReferenceImagePaths.Count, StringFormat='{}{0} image(s)'}" />
+                                        </StackPanel>
+
+                                        <!--  Per-clip overrides  -->
+                                        <TextBlock
+                                            Margin="0,4,0,0"
+                                            FontSize="12"
+                                            FontWeight="SemiBold"
+                                            Text="Per-clip overrides (blank = global)" />
+                                        <Grid HorizontalAlignment="Stretch" ColumnDefinitions="*,*,*,*">
+                                            <Grid.Styles>
+                                                <Style Selector="StackPanel">
+                                                    <Setter Property="Margin" Value="0,0,10,4" />
+                                                    <Setter Property="Spacing" Value="2" />
+                                                </Style>
+                                                <Style Selector="NumericUpDown">
+                                                    <Setter Property="Width" Value="NaN" />
+                                                    <Setter Property="HorizontalAlignment" Value="Stretch" />
+                                                </Style>
+                                            </Grid.Styles>
+                                            <StackPanel Grid.Column="0">
+                                                <TextBlock FontSize="11" Text="Width" />
+                                                <NumericUpDown
+                                                    Increment="16"
+                                                    Maximum="2048"
+                                                    Minimum="0"
+                                                    Value="{Binding SelectedClip.WidthOverride}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1">
+                                                <TextBlock FontSize="11" Text="Height" />
+                                                <NumericUpDown
+                                                    Increment="16"
+                                                    Maximum="2048"
+                                                    Minimum="0"
+                                                    Value="{Binding SelectedClip.HeightOverride}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2">
+                                                <TextBlock FontSize="11" Text="FPS" />
+                                                <NumericUpDown
+                                                    Increment="1"
+                                                    Maximum="60"
+                                                    Minimum="0"
+                                                    Value="{Binding SelectedClip.FpsOverride}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="3">
+                                                <TextBlock FontSize="11" Text="Steps" />
+                                                <NumericUpDown
+                                                    Increment="1"
+                                                    Maximum="100"
+                                                    Minimum="0"
+                                                    Value="{Binding SelectedClip.StepsOverride}" />
+                                            </StackPanel>
+                                        </Grid>
+                                        <TextBlock
+                                            FontSize="10"
+                                            Foreground="#777777"
+                                            Text="0 means no override. Wan 2.2 likes multiples of 16; H3 works best at 512x224, 24 fps, 4 steps."
+                                            TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </ScrollViewer>
+                            </Tool>
+                        </ToolDock>
+
+                        <ProportionalDockSplitter />
+
+                        <!--  Global session settings  -->
+                        <ToolDock
+                            x:Name="SettingsPane"
+                            Alignment="Bottom"
+                            Id="SettingsPane"
+                            Proportion="0.48">
+                            <Tool
+                                x:Name="SettingsTool"
+                                Title="Session Settings"
+                                x:DataType="Tool"
+                                CanClose="False"
+                                Id="SettingsTool">
+                                <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                                    <StackPanel
+                                        Margin="0,0,8,8"
+                                        x:CompileBindings="False"
+                                        DataContext="{Binding ElementName=Dock, Path=DataContext}"
+                                        Spacing="8">
+
+                                        <TextBlock
+                                            FontSize="13"
+                                            FontWeight="SemiBold"
+                                            Text="Session defaults" />
+                                        <Grid HorizontalAlignment="Stretch" ColumnDefinitions="*,*,*,*,*">
+                                            <Grid.Styles>
+                                                <Style Selector="StackPanel">
+                                                    <Setter Property="Margin" Value="0,0,10,4" />
+                                                    <Setter Property="Spacing" Value="2" />
+                                                </Style>
+                                                <Style Selector="NumericUpDown">
+                                                    <Setter Property="Width" Value="NaN" />
+                                                    <Setter Property="HorizontalAlignment" Value="Stretch" />
+                                                </Style>
+                                            </Grid.Styles>
+                                            <StackPanel Grid.Column="0">
+                                                <TextBlock FontSize="11" Text="FPS" />
+                                                <NumericUpDown
+                                                    Increment="1"
+                                                    Maximum="60"
+                                                    Value="{Binding GlobalFps}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1">
+                                                <TextBlock FontSize="11" Text="Width" />
+                                                <NumericUpDown
+                                                    Increment="16"
+                                                    Maximum="2048"
+                                                    Minimum="16"
+                                                    Value="{Binding GlobalWidth}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2">
+                                                <TextBlock FontSize="11" Text="Height" />
+                                                <NumericUpDown
+                                                    Increment="16"
+                                                    Maximum="2048"
+                                                    Minimum="16"
+                                                    Value="{Binding GlobalHeight}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="3">
+                                                <TextBlock FontSize="11" Text="Steps" />
+                                                <NumericUpDown
+                                                    Increment="1"
+                                                    Maximum="100"
+                                                    Minimum="1"
+                                                    Value="{Binding GlobalSteps}" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="4">
+                                                <TextBlock FontSize="11" Text="Session seed" />
+                                                <NumericUpDown
+                                                    Increment="1"
+                                                    Maximum="999999999"
+                                                    Minimum="-1"
+                                                    ToolTip.Tip="-1 = new random session seed on every run"
+                                                    Value="{Binding GlobalSeed}" />
+                                            </StackPanel>
+                                        </Grid>
+
+                                        <!--  Max chunk seconds  -->
+                                        <WrapPanel Orientation="Horizontal">
+                                            <WrapPanel.Styles>
+                                                <Style Selector="TextBlock">
+                                                    <Setter Property="VerticalAlignment" Value="Center" />
+                                                </Style>
+                                                <Style Selector="NumericUpDown">
+                                                    <Setter Property="Margin" Value="4,2,12,2" />
+                                                    <Setter Property="Width" Value="110" />
+                                                </Style>
+                                            </WrapPanel.Styles>
+                                            <TextBlock Text="Max chunk seconds (0 = no split)" />
+                                            <NumericUpDown
+                                                Increment="1"
+                                                Maximum="3600"
+                                                Minimum="0"
+                                                Value="{Binding MaxChunkSeconds}" />
+                                            <TextBlock
+                                                Margin="8,0,0,0"
+                                                VerticalAlignment="Center"
+                                                FontSize="11"
+                                                Foreground="#888888"
+                                                Text="0–10: step 1. Above 10: type directly or use step 5. Long clips are split into chunks and re-joined with ffmpeg." />
+                                        </WrapPanel>
+
+                                        <!--  Default continuity  -->
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <TextBlock VerticalAlignment="Center" Text="Default continuity" />
+                                            <ComboBox
+                                                MinWidth="130"
+                                                ItemsSource="{Binding ContinuityModes}"
+                                                SelectedItem="{Binding DefaultContinuityMode}" />
+                                            <TextBlock
+                                                Margin="8,0,0,0"
+                                                VerticalAlignment="Center"
+                                                FontSize="11"
+                                                Foreground="#888888"
+                                                Text="last_frame chains clips; none keeps them independent." />
+                                        </StackPanel>
+
+                                        <!--  Best frame continuity toggle  -->
+                                        <WrapPanel Margin="0,4,0,0" Orientation="Horizontal">
+                                            <CheckBox
+                                                Margin="0,0,8,0"
+                                                Content="Use best frame for continuity (reduces color drift)"
+                                                IsChecked="{Binding UseBestFrameContinuity}" />
+                                            <TextBlock
+                                                VerticalAlignment="Center"
+                                                FontSize="10"
+                                                Foreground="#888888"
+                                                Text="When enabled, picks the most stable frame from the end of each chunk instead of the raw last frame. Reduces oversaturation and camera drift across chunks."
+                                                TextWrapping="Wrap" />
+                                        </WrapPanel>
+
+                                        <!--  Beat Enhance (Florence-2 captioning)  -->
+                                        <WrapPanel Margin="0,4,0,0" Orientation="Horizontal">
+                                            <CheckBox
+                                                Margin="0,0,8,0"
+                                                Content="Enable Beat Enhance (Florence-2)"
+                                                IsChecked="{Binding EnableBeatEnhance}" />
+                                            <TextBlock
+                                                VerticalAlignment="Center"
+                                                FontSize="10"
+                                                Foreground="#888888"
+                                                Text="When enabled, captions each chunk's end frame and uses it to improve the next beat's prompt."
+                                                TextWrapping="Wrap" />
+                                        </WrapPanel>
+
+                                        <!--  Beat Enhance base prompt  -->
+                                        <StackPanel Margin="0,2,0,0" Orientation="Horizontal">
+                                            <TextBlock
+                                                VerticalAlignment="Center"
+                                                FontSize="11"
+                                                Text="Base prompt:" />
+                                            <TextBox
+                                                Margin="6,0,0,0"
+                                                HorizontalAlignment="Stretch"
+                                                Text="{Binding BeatEnhanceBasePrompt, Mode=TwoWay}"
+                                                ToolTip.Tip="Optional text prepended to every Florence-2-enhanced beat prompt."
+                                                Watermark="Optional base prompt prepended to Florence-2 caption" />
+                                        </StackPanel>
+
+                                        <!--  Florence-2 model + task  -->
+                                        <WrapPanel Margin="0,4,0,0" Orientation="Horizontal">
+                                            <TextBlock
+                                                VerticalAlignment="Center"
+                                                FontSize="11"
+                                                Text="Model:" />
+                                            <TextBox
+                                                Width="180"
+                                                Margin="6,0,8,0"
+                                                Text="{Binding Florence2ModelName, Mode=TwoWay}"
+                                                Watermark="Florence-2-large" />
+                                            <TextBlock
+                                                VerticalAlignment="Center"
+                                                FontSize="11"
+                                                Text="Task:" />
+                                            <TextBox
+                                                Width="140"
+                                                Margin="6,0,0,0"
+                                                Text="{Binding Florence2Task, Mode=TwoWay}"
+                                                Watermark="detailed_caption" />
+                                            <TextBlock
+                                                Margin="8,0,0,0"
+                                                VerticalAlignment="Center"
+                                                FontSize="10"
+                                                Foreground="#888888"
+                                                Text="Requires comfyui-florence2 custom node pack and Florence-2 checkpoint in models/LLM."
+                                                TextWrapping="Wrap" />
+                                        </WrapPanel>
+
+                                        <!--  Generate Frame (reference image for next beat)  -->
+                                        <WrapPanel Margin="0,4,0,0" Orientation="Horizontal">
+                                            <CheckBox
+                                                Margin="0,0,8,0"
+                                                Content="Enable Generate Frame (txt2img)"
+                                                IsChecked="{Binding EnableGenerateFrame}" />
+                                            <TextBlock
+                                                VerticalAlignment="Center"
+                                                FontSize="10"
+                                                Foreground="#888888"
+                                                Text="When enabled, generates a reference image for the next beat and uses it as that beat's start image."
+                                                TextWrapping="Wrap" />
+                                        </WrapPanel>
+
+                                        <!--  Generate Frame base prompt  -->
+                                        <StackPanel Margin="0,2,0,0" Orientation="Horizontal">
+                                            <TextBlock
+                                                VerticalAlignment="Center"
+                                                FontSize="11"
+                                                Text="Base prompt:" />
+                                            <TextBox
+                                                Margin="6,0,0,0"
+                                                HorizontalAlignment="Stretch"
+                                                Text="{Binding GenerateFrameBasePrompt, Mode=TwoWay}"
+                                                ToolTip.Tip="Optional text prepended to every generated reference frame prompt."
+                                                Watermark="Optional base prompt for reference frame generation" />
+                                        </StackPanel>
+
+                                        <!--  Generate Frame model + steps  -->
+                                        <WrapPanel Margin="0,4,0,0" Orientation="Horizontal">
+                                            <TextBlock
+                                                VerticalAlignment="Center"
+                                                FontSize="11"
+                                                Text="Model:" />
+                                            <ComboBox
+                                                MinWidth="160"
+                                                Margin="6,0,8,0"
+                                                ItemsSource="{Binding AvailableReferenceFrameModels}"
+                                                SelectedItem="{Binding ReferenceFrameModel}" />
+                                            <TextBlock
+                                                VerticalAlignment="Center"
+                                                FontSize="11"
+                                                Text="Custom:" />
+                                            <TextBox
+                                                Margin="6,0,4,0"
+                                                HorizontalAlignment="Stretch"
+                                                Text="{Binding ReferenceFrameModelPath, Mode=TwoWay}"
+                                                Watermark="Or browse for model file..." />
+                                            <Button
+                                                Padding="10,4"
+                                                Command="{Binding BrowseReferenceFrameModelCommand}"
+                                                Content="Browse..."
+                                                ToolTip.Tip="Select a model file (.safetensors, .ckpt, .pth) from disk" />
+                                            <TextBlock
+                                                VerticalAlignment="Center"
+                                                FontSize="11"
+                                                Text="Steps:" />
+                                            <NumericUpDown
+                                                Width="100"
+                                                Increment="1"
+                                                Maximum="50"
+                                                Minimum="1"
+                                                Value="{Binding ReferenceFrameSteps}" />
+                                            <TextBlock
+                                                VerticalAlignment="Center"
+                                                FontSize="11"
+                                                Text="CFG:" />
+                                            <NumericUpDown
+                                                Width="100"
+                                                Increment="0.5"
+                                                Maximum="30"
+                                                Minimum="0"
+                                                Value="{Binding ReferenceFrameCfg}" />
+                                            <TextBlock
+                                                VerticalAlignment="Center"
+                                                FontSize="11"
+                                                Text="Sampler:" />
+                                            <ComboBox
+                                                Width="110"
+                                                Margin="6,0,4,0"
+                                                ItemsSource="{Binding AvailableWanSamplers}"
+                                                SelectedItem="{Binding ReferenceFrameSampler, Mode=TwoWay}"
+                                                ToolTip.Tip="Sampler for reference frame generation." />
+                                            <TextBlock
+                                                VerticalAlignment="Center"
+                                                FontSize="11"
+                                                Text="Scheduler:" />
+                                            <ComboBox
+                                                Width="100"
+                                                Margin="6,0,8,0"
+                                                ItemsSource="{Binding AvailableWanSchedulers}"
+                                                SelectedItem="{Binding ReferenceFrameScheduler, Mode=TwoWay}"
+                                                ToolTip.Tip="Scheduler for reference frame generation." />
+                                            <TextBlock
+                                                VerticalAlignment="Center"
+                                                FontSize="11"
+                                                Text="LoRA:" />
+                                            <ComboBox
+                                                MinWidth="180"
+                                                Margin="6,0,8,0"
+                                                IsTextSearchEnabled="True"
+                                                ItemsSource="{Binding AvailableReferenceFrameLoras}"
+                                                SelectedItem="{Binding ReferenceFrameLoraName, Mode=TwoWay}"
+                                                ToolTip.Tip="Optional LoRA applied during reference frame generation. Type to search scanned LoRAs." />
+                                            <TextBlock
+                                                VerticalAlignment="Center"
+                                                FontSize="10"
+                                                Text="strength" />
+                                            <NumericUpDown
+                                                Width="80"
+                                                Increment="0.05"
+                                                Maximum="10"
+                                                Minimum="0"
+                                                Value="{Binding ReferenceFrameLoraStrength}" />
+                                            <TextBlock
+                                                Margin="8,0,0,0"
+                                                VerticalAlignment="Center"
+                                                FontSize="10"
+                                                Foreground="#888888"
+                                                Text="SD 1.5 = faster, lower VRAM; SDXL Turbo = better quality; Wan = matches video style." />
+                                        </WrapPanel>
+
+                                        <!--  ffmpeg path + output prefix  -->
+                                        <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto">
+                                            <TextBlock
+                                                Grid.Row="0"
+                                                Margin="0,0,8,6"
+                                                VerticalAlignment="Center"
+                                                Text="ffmpeg path" />
+                                            <TextBox
+                                                Grid.Row="0"
+                                                Grid.Column="1"
+                                                Margin="0,0,0,6"
+                                                HorizontalAlignment="Stretch"
+                                                Text="{Binding FfmpegPath}"
+                                                ToolTip.Tip="Leave blank to auto-detect from PATH or ComfyUI's bundled imageio_ffmpeg."
+                                                Watermark="Auto-detect (PATH / ComfyUI bundled)" />
+                                            <TextBlock
+                                                Grid.Row="1"
+                                                Margin="0,0,8,0"
+                                                VerticalAlignment="Center"
+                                                Text="Output prefix" />
+                                            <TextBox
+                                                Grid.Row="1"
+                                                Grid.Column="1"
+                                                HorizontalAlignment="Stretch"
+                                                Text="{Binding OutputPrefix}"
+                                                ToolTip.Tip="Relative to ComfyUI's output folder. A run id and clip/window index are appended."
+                                                Watermark="video/VideoStory" />
+                                        </Grid>
+
+                                        <!--  Memory / checkboxes  -->
+                                        <WrapPanel Orientation="Horizontal">
+                                            <WrapPanel.Styles>
+                                                <Style Selector="CheckBox">
+                                                    <Setter Property="Margin" Value="0,2,14,2" />
+                                                </Style>
+                                            </WrapPanel.Styles>
+                                            <CheckBox Content="Aggressive memory cleanup" IsChecked="{Binding AggressiveMemoryCleanup}" />
+                                        </WrapPanel>
+
+                                        <!--  Wan 2.2 model selection  -->
+                                        <Expander
+                                            Margin="0,10,0,0"
+                                            Header="Wan 2.2 Model / VAE / CLIP / LoRA (required for Wan22 story)"
+                                            IsExpanded="True">
+                                            <StackPanel
+                                                Margin="0,6,0,0"
+                                                x:CompileBindings="False"
+                                                DataContext="{Binding ElementName=Dock, Path=DataContext}"
+                                                Spacing="8">
+                                                <Grid ColumnDefinitions="Auto,*">
+                                                    <Button
+                                                        Grid.Column="0"
+                                                        Margin="0,0,8,0"
+                                                        Padding="10,4"
+                                                        Command="{Binding ScanModelsCommand}"
+                                                        Content="Scan ComfyUI models"
+                                                        IsEnabled="{Binding !IsScanningModels}"
+                                                        ToolTip.Tip="Lists models / VAE / text encoders / LoRAs served by the connected ComfyUI. Wan 2.2 files are sorted to the top." />
+                                                    <TextBlock
+                                                        Grid.Column="1"
+                                                        VerticalAlignment="Center"
+                                                        FontSize="11"
+                                                        Foreground="#8ab4f8"
+                                                        Text="{Binding StatusText}"
+                                                        TextTrimming="CharacterEllipsis" />
+                                                </Grid>
+
+                                                <Grid ColumnDefinitions="Auto,*,Auto,*,Auto,*">
+                                                    <TextBlock
+                                                        Grid.Column="0"
+                                                        Margin="0,0,6,0"
+                                                        VerticalAlignment="Center"
+                                                        Text="Model" />
+                                                    <ComboBox
+                                                        Grid.Column="1"
+                                                        MinWidth="120"
+                                                        HorizontalAlignment="Stretch"
+                                                        IsTextSearchEnabled="True"
+                                                        ItemsSource="{Binding AvailableWanModels}"
+                                                        SelectedItem="{Binding WanModelOverride, Mode=TwoWay}"
+                                                        ToolTip.Tip="Click to browse all scanned models. Type to search. Wan 2.2 matches are sorted first." />
+                                                    <TextBlock
+                                                        Grid.Column="2"
+                                                        Margin="6,0,6,0"
+                                                        VerticalAlignment="Center"
+                                                        Text="VAE" />
+                                                    <ComboBox
+                                                        Grid.Column="3"
+                                                        MinWidth="120"
+                                                        HorizontalAlignment="Stretch"
+                                                        IsTextSearchEnabled="True"
+                                                        ItemsSource="{Binding AvailableWanVaes}"
+                                                        SelectedItem="{Binding WanVaeOverride, Mode=TwoWay}"
+                                                        ToolTip.Tip="Click to browse scanned VAEs. Type to search." />
+                                                    <TextBlock
+                                                        Grid.Column="4"
+                                                        Margin="6,0,6,0"
+                                                        VerticalAlignment="Center"
+                                                        Text="CLIP" />
+                                                    <ComboBox
+                                                        Grid.Column="5"
+                                                        MinWidth="120"
+                                                        HorizontalAlignment="Stretch"
+                                                        IsTextSearchEnabled="True"
+                                                        ItemsSource="{Binding AvailableWanClips}"
+                                                        SelectedItem="{Binding WanClipOverride, Mode=TwoWay}"
+                                                        ToolTip.Tip="Click to browse scanned text encoders. Type to search." />
+                                                </Grid>
+
+                                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                                    <TextBlock VerticalAlignment="Center" Text="LoRA" />
+                                                    <ComboBox
+                                                        MinWidth="260"
+                                                        IsTextSearchEnabled="True"
+                                                        ItemsSource="{Binding AvailableWanLoras}"
+                                                        SelectedItem="{Binding WanLoraName, Mode=TwoWay}"
+                                                        ToolTip.Tip="Click to browse scanned LoRAs. Type to search. Leave empty for no LoRA." />
+                                                    <TextBlock VerticalAlignment="Center" Text="strength" />
+                                                    <NumericUpDown
+                                                        Width="90"
+                                                        Increment="0.05"
+                                                        Maximum="10"
+                                                        Minimum="0"
+                                                        Value="{Binding WanLoraStrength}" />
+                                                </StackPanel>
+
+                                                <!--
+                                                    Sampling settings: split into two rows so the
+                                                    numeric values stay visible in a narrow dock.
+                                                -->
+                                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                                    <TextBlock VerticalAlignment="Center" Text="CFG" />
+                                                    <NumericUpDown
+                                                        Width="100"
+                                                        Increment="0.1"
+                                                        Maximum="30"
+                                                        Minimum="0"
+                                                        ToolTip.Tip="Wan 2.2 TI2V 5B Turbo is CFG-distilled: use 1.0. The old hardcoded 6.0 over-guides the model and distorts faces even with the correct VAE."
+                                                        Value="{Binding WanCfg}" />
+                                                    <TextBlock VerticalAlignment="Center" Text="Flow shift" />
+                                                    <NumericUpDown
+                                                        Width="100"
+                                                        Increment="0.5"
+                                                        Maximum="20"
+                                                        Minimum="0"
+                                                        ToolTip.Tip="Reference Wan 2.2 Turbo workflows use flow shift 5.0. The previous 8.0 changed the noise schedule and degraded quality."
+                                                        Value="{Binding WanFlowShift}" />
+                                                </StackPanel>
+
+                                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                                    <TextBlock VerticalAlignment="Center" Text="Sampler" />
+                                                    <ComboBox
+                                                        Width="140"
+                                                        ItemsSource="{Binding AvailableWanSamplers}"
+                                                        SelectedItem="{Binding WanSampler, Mode=TwoWay}"
+                                                        ToolTip.Tip="Euler is safe; uni_pc matches the reference Turbo workflows." />
+                                                    <TextBlock VerticalAlignment="Center" Text="Scheduler" />
+                                                    <ComboBox
+                                                        Width="130"
+                                                        ItemsSource="{Binding AvailableWanSchedulers}"
+                                                        SelectedItem="{Binding WanScheduler, Mode=TwoWay}" />
+                                                </StackPanel>
+
+                                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                                    <CheckBox
+                                                        Content="Block swap during sampling (6 GB VRAM)"
+                                                        IsChecked="{Binding UseBlockSwap}"
+                                                        ToolTip.Tip="Uses the installed wanBlockSwap node to offload transformer blocks to CPU while KSampler runs. This is what prevents the sampler OOM." />
+                                                    <TextBlock VerticalAlignment="Center" Text="blocks" />
+                                                    <NumericUpDown
+                                                        Width="90"
+                                                        Increment="2"
+                                                        Maximum="40"
+                                                        Minimum="0"
+                                                        Value="{Binding BlockSwapBlocks}" />
+                                                    <CheckBox
+                                                        Content="Tiled VAE decode"
+                                                        IsChecked="{Binding UseTiledVaeDecode}"
+                                                        ToolTip.Tip="Uses core VAEDecodeTiled with Wan 2.2-safe temporal tiles." />
+                                                </StackPanel>
+
+                                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                                    <CheckBox
+                                                        Content="Offload model before decode"
+                                                        IsChecked="{Binding OffloadModelBeforeDecode}"
+                                                        ToolTip.Tip="Chains the installed WANMemoryCleanupNode immediately before VAE decode." />
+                                                </StackPanel>
+
+                                                <TextBlock
+                                                    FontSize="10"
+                                                    Foreground="#888888"
+                                                    Text="Wan 2.2 TI2V 5B Turbo operating point: 4 steps, CFG 1.0, flow shift 5.0 (Euler/UniPC + simple). The old CFG 6.0 / shift 8.0 over-guided the model and produced a bad first clip even with the correct VAE. On a 6 GB card use 16 FPS, 832x480, a GGUF Q4/Q5 model, and keep Block swap on; chunks are capped at 81 frames (4n+1)."
+                                                    TextWrapping="Wrap" />
+                                            </StackPanel>
+                                        </Expander>
+
+                                        <!--  Model overrides (Minimax H3)  -->
+                                        <Expander
+                                            Margin="0,10,0,0"
+                                            Header="MiniMax H3 model overrides (blank = workflow default)"
+                                            IsExpanded="False">
+                                            <StackPanel
+                                                Margin="0,6,0,0"
+                                                x:CompileBindings="False"
+                                                DataContext="{Binding ElementName=Dock, Path=DataContext}"
+                                                Spacing="8">
+                                                <Grid ColumnDefinitions="Auto,*,Auto,*,Auto,*">
+                                                    <TextBlock
+                                                        Grid.Column="0"
+                                                        Margin="0,0,6,0"
+                                                        VerticalAlignment="Center"
+                                                        Text="Model" />
+                                                    <AutoCompleteBox
+                                                        Grid.Column="1"
+                                                        MinWidth="120"
+                                                        HorizontalAlignment="Stretch"
+                                                        ItemsSource="{Binding AvailableModels}"
+                                                        Text="{Binding ModelOverride}"
+                                                        Watermark="UNETLoader checkpoint filename" />
+                                                    <TextBlock
+                                                        Grid.Column="2"
+                                                        Margin="6,0,6,0"
+                                                        VerticalAlignment="Center"
+                                                        Text="VAE" />
+                                                    <AutoCompleteBox
+                                                        Grid.Column="3"
+                                                        MinWidth="120"
+                                                        HorizontalAlignment="Stretch"
+                                                        ItemsSource="{Binding AvailableVaes}"
+                                                        Text="{Binding VaeOverride}"
+                                                        Watermark="VAE filename" />
+                                                    <TextBlock
+                                                        Grid.Column="4"
+                                                        Margin="6,0,6,0"
+                                                        VerticalAlignment="Center"
+                                                        Text="CLIP" />
+                                                    <AutoCompleteBox
+                                                        Grid.Column="5"
+                                                        MinWidth="120"
+                                                        HorizontalAlignment="Stretch"
+                                                        ItemsSource="{Binding AvailableClips}"
+                                                        Text="{Binding ClipOverride}"
+                                                        Watermark="Text encoder filename" />
+                                                </Grid>
+                                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                                    <TextBlock VerticalAlignment="Center" Text="LoRA" />
+                                                    <AutoCompleteBox
+                                                        MinWidth="240"
+                                                        ItemsSource="{Binding AvailableWanLoras}"
+                                                        Text="{Binding LoraName}"
+                                                        Watermark="LoRA filename" />
+                                                    <TextBlock VerticalAlignment="Center" Text="strength" />
+                                                    <NumericUpDown
+                                                        Width="90"
+                                                        Increment="0.05"
+                                                        Maximum="10"
+                                                        Minimum="0"
+                                                        Value="{Binding LoraStrength}" />
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </Expander>
+
+                                        <!--  Workflow info (MiniMax)  -->
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <TextBlock
+                                                VerticalAlignment="Center"
+                                                FontSize="11"
+                                                Foreground="#8ab4f8"
+                                                Text="{Binding WorkflowInfo}"
+                                                TextWrapping="Wrap" />
+                                        </StackPanel>
+
+                                        <!--  Preflight  -->
+                                        <Expander
+                                            Margin="0,10,0,0"
+                                            Header="Preflight - validate before a long run"
+                                            IsExpanded="True">
+                                            <StackPanel
+                                                Margin="0,6,0,0"
+                                                x:CompileBindings="False"
+                                                DataContext="{Binding ElementName=Dock, Path=DataContext}"
+                                                Spacing="8">
+                                                <TextBlock
+                                                    FontSize="11"
+                                                    Foreground="#888888"
+                                                    Text="Checks ffmpeg, workflow output nodes, models, reference paths and clip settings. Also runs automatically before every session; errors block the run."
+                                                    TextWrapping="Wrap" />
+                                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                                    <Button
+                                                        Padding="10,5"
+                                                        Command="{Binding RunPreflightCommand}"
+                                                        Content="Run preflight check"
+                                                        ToolTip.Tip="Validate the current session setup without generating anything." />
+                                                    <TextBlock
+                                                        VerticalAlignment="Center"
+                                                        FontSize="11"
+                                                        Foreground="#B3261E"
+                                                        IsVisible="{Binding PreflightHasResult}"
+                                                        Text="{Binding PreflightSummary}"
+                                                        TextWrapping="Wrap" />
+                                                </StackPanel>
+                                                <ItemsControl ItemsSource="{Binding PreflightChecks}">
+                                                    <ItemsControl.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <Grid Margin="0,2" ColumnDefinitions="28,*,Auto">
+                                                                <Border
+                                                                    Grid.Column="0"
+                                                                    Width="22"
+                                                                    Height="18"
+                                                                    HorizontalAlignment="Center"
+                                                                    VerticalAlignment="Center"
+                                                                    Background="{Binding BadgeBrush}"
+                                                                    CornerRadius="3">
+                                                                    <TextBlock
+                                                                        HorizontalAlignment="Center"
+                                                                        VerticalAlignment="Center"
+                                                                        FontSize="9"
+                                                                        FontWeight="Bold"
+                                                                        Foreground="White"
+                                                                        Text="{Binding Glyph}" />
+                                                                </Border>
+                                                                <TextBlock
+                                                                    Grid.Column="1"
+                                                                    Margin="6,0,0,0"
+                                                                    FontSize="10"
+                                                                    Text="{Binding Detail}"
+                                                                    TextWrapping="Wrap" />
+                                                            </Grid>
+                                                        </DataTemplate>
+                                                    </ItemsControl.ItemTemplate>
+                                                </ItemsControl>
+                                            </StackPanel>
+                                        </Expander>
+
+                                    </StackPanel>
+                                </ScrollViewer>
+                            </Tool>
+                        </ToolDock>
+                    </ProportionalDock>
+
+                    <ProportionalDockSplitter x:Name="Splitter2" Id="Splitter2" />
+
+                    <!--  ======================= 3. Plan / generate / gallery =======================  -->
+                    <ProportionalDock
+                        x:Name="OutputLayout"
+                        Id="OutputLayout"
+                        Orientation="Vertical"
+                        Proportion="0.28">
+
+                        <!--  Plan / timeline / resume  -->
+                        <ToolDock
+                            x:Name="PlanPane"
+                            Alignment="Top"
+                            Id="PlanPane"
+                            Proportion="0.52">
+                            <Tool
+                                x:Name="PlanTool"
+                                Title="Plan &amp; Resume"
+                                x:DataType="Tool"
+                                CanClose="False"
+                                Id="PlanTool">
+                                <Grid
+                                    Margin="0,0,0,8"
+                                    x:CompileBindings="False"
+                                    DataContext="{Binding ElementName=Dock, Path=DataContext}"
+                                    RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto">
+
+                                    <StackPanel
+                                        Grid.Row="0"
+                                        Margin="0,4,0,6"
+                                        Orientation="Horizontal"
+                                        Spacing="8">
+                                        <TextBlock
+                                            VerticalAlignment="Center"
+                                            FontSize="12"
+                                            FontWeight="SemiBold"
+                                            Text="Generation plan" />
+                                        <Button
+                                            Padding="10,4"
+                                            Command="{Binding PreviewPlanCommand}"
+                                            Content="Refresh plan"
+                                            ToolTip.Tip="Recompute the clip plan without generating anything." />
+                                    </StackPanel>
+
+                                    <TextBox
+                                        Grid.Row="1"
+                                        AcceptsReturn="True"
+                                        FontSize="11"
+                                        IsReadOnly="True"
+                                        Text="{Binding PlanSummary}"
+                                        TextWrapping="Wrap" />
+
+                                    <!--  Visual timeline  -->
+                                    <StackPanel
+                                        Grid.Row="2"
+                                        Margin="0,4,0,0"
+                                        Spacing="4">
+                                        <TextBlock
+                                            FontSize="11"
+                                            Foreground="#888888"
+                                            Text="{Binding TimelineSummary}" />
+                                        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                                            <ItemsControl ItemsSource="{Binding TimelineSegments}">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate>
+                                                        <StackPanel Orientation="Horizontal" />
+                                                    </ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <Border
+                                                            Width="{Binding Width}"
+                                                            MinHeight="46"
+                                                            Margin="1,0"
+                                                            Padding="4,3"
+                                                            Background="#444444"
+                                                            CornerRadius="3">
+                                                            <StackPanel Spacing="1">
+                                                                <TextBlock
+                                                                    FontSize="10"
+                                                                    FontWeight="Bold"
+                                                                    Foreground="White"
+                                                                    Text="{Binding IndexLabel}" />
+                                                                <TextBlock
+                                                                    FontSize="9"
+                                                                    Foreground="#EEEEEE"
+                                                                    Text="{Binding Title}"
+                                                                    TextTrimming="CharacterEllipsis" />
+                                                                <TextBlock
+                                                                    FontSize="9"
+                                                                    Foreground="#DDDDDD"
+                                                                    Text="{Binding Detail}" />
+                                                            </StackPanel>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </ScrollViewer>
+                                    </StackPanel>
+
+                                    <!--  Resume / retry controls  -->
+                                    <StackPanel
+                                        Grid.Row="3"
+                                        Margin="0,6,0,4"
+                                        Spacing="4">
+                                        <WrapPanel Orientation="Horizontal">
+                                            <WrapPanel.Styles>
+                                                <Style Selector="TextBlock">
+                                                    <Setter Property="VerticalAlignment" Value="Center" />
+                                                </Style>
+                                                <Style Selector="Button">
+                                                    <Setter Property="Margin" Value="0,2,4,2" />
+                                                    <Setter Property="Padding" Value="9,4" />
+                                                </Style>
+                                            </WrapPanel.Styles>
+                                            <TextBlock
+                                                Margin="0,0,5,0"
+                                                FontSize="11"
+                                                Text="Start at clip" />
+                                            <NumericUpDown
+                                                Width="80"
+                                                Margin="0,0,8,0"
+                                                Increment="1"
+                                                Maximum="{Binding MaxStartClip}"
+                                                Minimum="1"
+                                                Value="{Binding ResumeFromClip}" />
+                                            <Button
+                                                Command="{Binding ResumeFromSelectedClipCommand}"
+                                                Content="From selected"
+                                                ToolTip.Tip="Set the start clip to the currently selected clip (does not run)." />
+                                            <Button
+                                                Command="{Binding RetryFromFirstUnfinishedCommand}"
+                                                Content="Retry unfinished"
+                                                ToolTip.Tip="Keep Done/Kept clips, start at the first unfinished clip, and run immediately." />
+                                            <Button
+                                                Command="{Binding ResetClipStatusesCommand}"
+                                                Content="Reset statuses"
+                                                ToolTip.Tip="Mark every clip as Queued again." />
+                                        </WrapPanel>
+                                        <WrapPanel Orientation="Horizontal">
+                                            <WrapPanel.Styles>
+                                                <Style Selector="CheckBox">
+                                                    <Setter Property="Margin" Value="0,2,14,2" />
+                                                </Style>
+                                            </WrapPanel.Styles>
+                                            <CheckBox Content="Retry failed only (keep finished clips)" IsChecked="{Binding RetryFailedOnly}" />
+                                            <CheckBox Content="Reuse last continuity frame" IsChecked="{Binding ReuseContinuityFrame}" />
+                                        </WrapPanel>
+                                        <TextBlock
+                                            FontSize="10"
+                                            Foreground="#8ab4f8"
+                                            Text="{Binding ResumeSummary}"
+                                            TextWrapping="Wrap" />
+                                    </StackPanel>
+
+                                    <!--  Progress  -->
+                                    <StackPanel
+                                        Grid.Row="4"
+                                        Margin="0,6,0,4"
+                                        DataContext="{Binding OutputProgress}"
+                                        Spacing="4">
+                                        <ProgressBar
+                                            IsIndeterminate="{Binding IsIndeterminate}"
+                                            IsVisible="{Binding IsProgressVisible}"
+                                            Maximum="{Binding Maximum}"
+                                            Value="{Binding Value}" />
+                                        <TextBlock
+                                            FontSize="10"
+                                            IsVisible="{Binding IsTextVisible}"
+                                            Text="{Binding Text}"
+                                            TextAlignment="Center"
+                                            TextWrapping="Wrap" />
+                                    </StackPanel>
+
+                                    <!--  Generate / cancel  -->
+                                    <controls:Card Grid.Row="5" Padding="8">
+                                        <Grid
+                                            HorizontalAlignment="Center"
+                                            ColumnDefinitions="*,*"
+                                            RowDefinitions="Auto">
+                                            <Grid.Styles>
+                                                <Style Selector="Button">
+                                                    <Setter Property="MinHeight" Value="34" />
+                                                    <Setter Property="Margin" Value="3,0" />
+                                                </Style>
+                                            </Grid.Styles>
+                                            <Button
+                                                x:Name="GenerateButton"
+                                                Grid.Column="0"
+                                                Width="150"
+                                                Classes="accent"
+                                                Command="{Binding GenerateImageCommand}"
+                                                CommandParameter="{x:Static modelsInference:GenerateFlags.None}"
+                                                Content="Run session"
+                                                HotKey="Ctrl+Enter"
+                                                IsVisible="{Binding !GenerateImageCommand.CanBeCanceled}"
+                                                ToolTip.Tip="Run every queued clip, window by window, then join them." />
+                                            <Button
+                                                x:Name="CancelButton"
+                                                Grid.Column="1"
+                                                Width="150"
+                                                Classes="accent"
+                                                Command="{Binding GenerateImageCancelCommand}"
+                                                Content="Cancel"
+                                                IsVisible="{Binding GenerateImageCommand.CanBeCanceled}" />
+                                        </Grid>
+                                    </controls:Card>
+                                </Grid>
+                            </Tool>
+                        </ToolDock>
+
+                        <ProportionalDockSplitter />
+
+                        <!--  Environment + character sheets  -->
+                        <ToolDock
+                            x:Name="AssetsPane"
+                            Alignment="Bottom"
+                            Id="AssetsPane"
+                            Proportion="0.48">
+                            <Tool
+                                x:Name="AssetsTool"
+                                Title="Environment &amp; Character Sheets"
+                                x:DataType="Tool"
+                                CanClose="False"
+                                Id="AssetsTool">
+                                <Grid
+                                    Margin="0,0,0,8"
+                                    x:CompileBindings="False"
+                                    DataContext="{Binding ElementName=Dock, Path=DataContext}"
+                                    RowDefinitions="Auto,Auto,Auto,Auto">
+                                    <StackPanel Grid.Row="0" Spacing="6">
+                                        <TextBlock
+                                            FontSize="13"
+                                            FontWeight="SemiBold"
+                                            Text="Environment / scene image" />
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <Button
+                                                Padding="10,5"
+                                                Command="{Binding AddEnvironmentImageCommand}"
+                                                Content="Add image..."
+                                                ToolTip.Tip="Select the base environment/scene image used as the start image for the first clip." />
+                                            <Button
+                                                Padding="10,5"
+                                                Command="{Binding ClearEnvironmentImageCommand}"
+                                                Content="Clear" />
+                                            <TextBlock
+                                                VerticalAlignment="Center"
+                                                FontSize="11"
+                                                Foreground="#8ab4f8"
+                                                Text="{Binding EnvironmentImagePath, Converter={StaticResource PathToImage}, TargetNullValue='(none)', FallbackValue='(none)'}"
+                                                TextTrimming="CharacterEllipsis"
+                                                ToolTip.Tip="{Binding EnvironmentImagePath}" />
+                                            <Image
+                                                Width="120"
+                                                Height="120"
+                                                Margin="0,6,0,0"
+                                                Source="{Binding EnvironmentImagePath, Converter={StaticResource PathToImage}, TargetNullValue={x:Null}, FallbackValue={x:Null}}"
+                                                Stretch="Uniform" />
+                                        </StackPanel>
+                                    </StackPanel>
+
+                                    <StackPanel
+                                        Grid.Row="1"
+                                        Margin="0,6,0,0"
+                                        Spacing="6">
+                                        <TextBlock
+                                            FontSize="13"
+                                            FontWeight="SemiBold"
+                                            Text="Character sheets (1-4 shared across all clips)" />
+                                        <ItemsControl ItemsSource="{Binding CharacterSheetPaths}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <WrapPanel Orientation="Horizontal" />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border
+                                                        Margin="3"
+                                                        BorderBrush="#444444"
+                                                        BorderThickness="1"
+                                                        CornerRadius="3">
+                                                        <Grid>
+                                                            <Image
+                                                                Width="92"
+                                                                Height="92"
+                                                                Source="{Binding ., Converter={StaticResource PathToImage}}"
+                                                                Stretch="Uniform" />
+                                                            <Button
+                                                                Margin="1"
+                                                                Padding="5,1"
+                                                                HorizontalAlignment="Right"
+                                                                VerticalAlignment="Top"
+                                                                Background="#CC222222"
+                                                                Command="{Binding $parent[ItemsControl].DataContext.RemoveCharacterSheetCommand}"
+                                                                CommandParameter="{Binding .}"
+                                                                Content="✕"
+                                                                FontSize="10"
+                                                                ToolTip.Tip="Remove this character sheet" />
+                                                        </Grid>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <Button
+                                                Padding="10,5"
+                                                Command="{Binding AddCharacterSheetCommand}"
+                                                Content="Add sheet(s)"
+                                                ToolTip.Tip="Add up to 4 character sheet images shared across all clips." />
+                                            <Button
+                                                Padding="10,5"
+                                                Command="{Binding ClearCharacterSheetsCommand}"
+                                                Content="Clear" />
+                                            <TextBlock
+                                                VerticalAlignment="Center"
+                                                FontSize="11"
+                                                Foreground="#8ab4f8"
+                                                Text="{Binding CharacterSheetPaths.Count, StringFormat='{}{0}/4'}" />
+                                        </StackPanel>
+                                    </StackPanel>
+
+                                    <StackPanel
+                                        Grid.Row="2"
+                                        Margin="0,6,0,0"
+                                        Spacing="4">
+                                        <TextBlock
+                                            FontSize="11"
+                                            Foreground="#888888"
+                                            Text="The environment image is used as the Wan 2.2 start image when no continuity frame is available. Character sheets are always fed as references (MiniMax H3)."
+                                            TextWrapping="Wrap" />
+                                    </StackPanel>
+
+                                </Grid>
+                            </Tool>
+                        </ToolDock>
+
+                        <ProportionalDockSplitter x:Name="Splitter3" Id="Splitter3" />
+
+                        <!--  Current generation preview  -->
+                        <ToolDock
+                            x:Name="PreviewPane"
+                            Alignment="Right"
+                            Id="PreviewPane"
+                            Proportion="0.32">
+                            <Tool
+                                x:Name="PreviewTool"
+                                Title="Current preview"
+                                x:DataType="Tool"
+                                CanClose="False"
+                                Id="PreviewTool">
+                                <Grid
+                                    Margin="6"
+                                    x:CompileBindings="False"
+                                    DataContext="{Binding ElementName=Dock, Path=DataContext}"
+                                    RowDefinitions="*,Auto">
+                                    <Border
+                                        Grid.Row="0"
+                                        Background="#FF111111"
+                                        CornerRadius="4">
+                                        <Image
+                                            IsVisible="{Binding ImageGalleryCardViewModel.IsPreviewOverlayEnabled}"
+                                            Source="{Binding ImageGalleryCardViewModel.PreviewImage}"
+                                            Stretch="Uniform" />
+                                    </Border>
+                                    <TextBlock
+                                        Grid.Row="0"
+                                        HorizontalAlignment="Center"
+                                        VerticalAlignment="Center"
+                                        FontSize="11"
+                                        Foreground="#888888"
+                                        IsVisible="{Binding !ImageGalleryCardViewModel.IsPreviewOverlayEnabled}"
+                                        Text="Live frames appear here while ComfyUI is sampling."
+                                        TextWrapping="Wrap" />
+                                    <TextBlock
+                                        Grid.Row="1"
+                                        Margin="0,6,0,0"
+                                        FontSize="10"
+                                        Foreground="#888888"
+                                        Text="Wan: one frame sent via websocket (no PNG files written). MiniMax: websocket preview from the workflow."
+                                        TextWrapping="Wrap" />
+                                </Grid>
+                            </Tool>
+                        </ToolDock>
+
+                        <ProportionalDockSplitter x:Name="SplitterGallery" Id="SplitterGallery" />
+
+                        <!--  Gallery  -->
+                        <ToolDock
+                            x:Name="GalleryPane"
+                            Alignment="Right"
+                            Id="GalleryPane"
+                            Proportion="0.10">
+                            <Tool
+                                x:Name="GalleryTool"
+                                Title="Gallery"
+                                x:DataType="Tool"
+                                CanClose="False"
+                                Id="GalleryTool">
+                                <Grid x:CompileBindings="False" DataContext="{Binding ElementName=Dock, Path=DataContext}">
+                                    <controls:ImageGalleryCard DataContext="{Binding ImageGalleryCardViewModel}" />
+                                </Grid>
+                            </Tool>
+                        </ToolDock>
+
+                    </ProportionalDock>
+
+                </ProportionalDock>
+            </RootDock>
+        </DockControl>
+    </Grid>
+</dock:DockUserControlBase>

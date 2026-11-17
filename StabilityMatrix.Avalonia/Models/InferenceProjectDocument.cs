@@ -46,6 +46,7 @@ public class InferenceProjectDocument : ICloneable
                 InferenceImageOutpaintViewModel => InferenceProjectType.Outpaint,
                 InferenceMinimaxDirectorViewModel => InferenceProjectType.MinimaxDirector,
                 InferenceVideoUpscaleViewModel => InferenceProjectType.VideoUpscale,
+                InferenceVideoStoryViewModel => InferenceProjectType.VideoStory,
             },
             State = loadableModel.SaveStateToJsonObject(),
         };

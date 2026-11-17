@@ -24,8 +24,9 @@ public static class InferenceProjectTypeExtensions
             InferenceProjectType.MinimaxDirector => typeof(InferenceMinimaxDirectorViewModel),
             InferenceProjectType.VideoUpscale => typeof(InferenceVideoUpscaleViewModel),
             InferenceProjectType.MultiImageToImage => typeof(InferenceMultiImageToImageViewModel),
+            InferenceProjectType.VideoStory => typeof(InferenceVideoStoryViewModel),
             InferenceProjectType.Unknown => null,
-            _ => throw new ArgumentOutOfRangeException(nameof(type), type, null)
+            _ => throw new ArgumentOutOfRangeException(nameof(type), type, null),
         };
     }
 }

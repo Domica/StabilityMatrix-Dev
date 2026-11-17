@@ -17,4 +17,5 @@ public enum InferenceProjectType
     MinimaxDirector,
     VideoUpscale,
     MultiImageToImage,
+    VideoStory,
 }

@@ -129,6 +129,15 @@
                 </ui:CommandBarButton>
                 <ui:CommandBarButton
                     Click="AddTabMenu_OnClick"
+                    Label="Video Story"
+                    Tag="{x:Static inference:InferenceProjectType.VideoStory}"
+                    ToolTip.Tip="Wan 2.2 and MiniMax H3 multi-clip story with continuity chaining">
+                    <ui:CommandBarButton.IconSource>
+                        <fluentIcons:SymbolIconSource FontSize="10" Symbol="Video" />
+                    </ui:CommandBarButton.IconSource>
+                </ui:CommandBarButton>
+                <ui:CommandBarButton
+                    Click="AddTabMenu_OnClick"
                     Label="Video Upscale"
                     Tag="{x:Static inference:InferenceProjectType.VideoUpscale}"
                     ToolTip.Tip="Post-process any video: core Lanczos / RTX VSR, or a loaded RelayVSR / CGlide / 2K-refiner workflow">
