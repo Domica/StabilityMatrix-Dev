@@ -21,6 +21,8 @@ public static class InferenceProjectTypeExtensions
             InferenceProjectType.WanImageToVideo => typeof(InferenceWanImageToVideoViewModel),
             InferenceProjectType.Wan2ImageToVideo => typeof(InferenceWan2ImageToVideoViewModel),
             InferenceProjectType.WanVideoInpaint => typeof(InferenceWanVideoInpaintViewModel),
+            InferenceProjectType.WanAnimate => typeof(InferenceWanAnimateViewModel),
+            InferenceProjectType.WanVideoTest => typeof(InferenceWanVideoTestViewModel),
             InferenceProjectType.MinimaxDirector => typeof(InferenceMinimaxDirectorViewModel),
             InferenceProjectType.VideoUpscale => typeof(InferenceVideoUpscaleViewModel),
             InferenceProjectType.MultiImageToImage => typeof(InferenceMultiImageToImageViewModel),

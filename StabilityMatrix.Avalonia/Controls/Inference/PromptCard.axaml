@@ -5,6 +5,7 @@
     xmlns:avaloniaEdit="https://github.com/avaloniaui/avaloniaedit"
     xmlns:behaviors="clr-namespace:StabilityMatrix.Avalonia.Behaviors"
     xmlns:controls="using:StabilityMatrix.Avalonia.Controls"
+    xmlns:converters="clr-namespace:StabilityMatrix.Avalonia.Converters"
     xmlns:fluent="clr-namespace:FluentIcons.Avalonia.Fluent;assembly=FluentIcons.Avalonia.Fluent"
     xmlns:i="clr-namespace:Avalonia.Xaml.Interactivity;assembly=Avalonia.Xaml.Interactivity"
     xmlns:iconExt="clr-namespace:FluentIcons.Avalonia.Fluent.MarkupExtensions;assembly=FluentIcons.Avalonia.Fluent"
@@ -43,6 +44,10 @@
                     </controls:Card.Styles>
 
                     <Grid Name="PART_RootGrid" RowDefinitions="*,16,*,16,Auto">
+                        <Grid.Resources>
+                            <converters:BoolToScrollBarVisibilityConverter x:Key="BoolToScrollBarVisibilityConverter" />
+                            <converters:BoolToDoubleConverter x:Key="BoolToDoubleConverter" />
+                        </Grid.Resources>
                         <!--  Prompt  -->
                         <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,*">
                             <StackPanel
@@ -57,6 +62,12 @@
                                     Margin="8,0"
                                     FontSize="10"
                                     Value="fa-solid fa-caret-up" />
+                                <CheckBox
+                                    Margin="12,0,0,0"
+                                    VerticalAlignment="Center"
+                                    Content="Expand"
+                                    FontSize="12"
+                                    IsChecked="{Binding IsPromptEditorExpanded}" />
                             </StackPanel>
 
                             <StackPanel
@@ -415,7 +426,8 @@
                                     x:Name="PromptEditor"
                                     VerticalAlignment="Stretch"
                                     Document="{Binding PromptDocument}"
-                                    FontFamily="Cascadia Code,Consolas,Menlo,Monospace,DejaVu Sans Mono,monospace">
+                                    FontFamily="Cascadia Code,Consolas,Menlo,Monospace,DejaVu Sans Mono,monospace"
+                                    VerticalScrollBarVisibility="{Binding IsPromptEditorExpanded, Converter={StaticResource BoolToScrollBarVisibilityConverter}}">
                                     <i:Interaction.Behaviors>
                                         <behaviors:TextEditorCompletionBehavior
                                             CompletionProvider="{Binding CompletionProvider}"
@@ -448,6 +460,12 @@
                                     Margin="8,0"
                                     FontSize="10"
                                     Value="fa-solid fa-caret-down" />
+                                <CheckBox
+                                    Margin="12,0,0,0"
+                                    VerticalAlignment="Center"
+                                    Content="Expand"
+                                    FontSize="12"
+                                    IsChecked="{Binding IsNegativePromptEditorExpanded}" />
                             </StackPanel>
 
                             <Border
@@ -460,7 +478,8 @@
                                     x:Name="NegativePromptEditor"
                                     VerticalAlignment="Stretch"
                                     Document="{Binding NegativePromptDocument}"
-                                    FontFamily="Cascadia Code,Consolas,Menlo,Monospace,DejaVu Sans Mono,monospace">
+                                    FontFamily="Cascadia Code,Consolas,Menlo,Monospace,DejaVu Sans Mono,monospace"
+                                    VerticalScrollBarVisibility="{Binding IsNegativePromptEditorExpanded, Converter={StaticResource BoolToScrollBarVisibilityConverter}}">
                                     <i:Interaction.Behaviors>
                                         <behaviors:TextEditorCompletionBehavior
                                             CompletionProvider="{Binding CompletionProvider}"

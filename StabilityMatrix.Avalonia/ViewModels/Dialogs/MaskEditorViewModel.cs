@@ -38,7 +38,7 @@ public partial class MaskEditorViewModel(IServiceManager<ViewModelBase> vmFactor
         {
             Patterns = new[] { "*.png", "*.jpg", "*.jpeg", "*.webp", "*.json" },
             AppleUniformTypeIdentifiers = new[] { "public.image", "public.json" },
-            MimeTypes = new[] { "image/*", "application/json" }
+            MimeTypes = new[] { "image/*", "application/json" },
         };
 
     [JsonIgnore]
@@ -125,7 +125,7 @@ public partial class MaskEditorViewModel(IServiceManager<ViewModelBase> vmFactor
             FullSizeDesired = true,
             PrimaryButtonText = Resources.Action_Save,
             CloseButtonText = Resources.Action_Cancel,
-            DefaultButton = ContentDialogButton.Primary
+            DefaultButton = ContentDialogButton.Primary,
         };
 
         return dialog;
@@ -193,7 +193,7 @@ public partial class MaskEditorViewModel(IServiceManager<ViewModelBase> vmFactor
                         ".png" => SKEncodedImageFormat.Png,
                         ".jpg" or ".jpeg" => SKEncodedImageFormat.Jpeg,
                         ".webp" => SKEncodedImageFormat.Webp,
-                        _ => throw new NotSupportedException("Unsupported image format")
+                        _ => throw new NotSupportedException("Unsupported image format"),
                     },
                     100
                 )
@@ -241,6 +241,29 @@ public partial class MaskEditorViewModel(IServiceManager<ViewModelBase> vmFactor
         public bool UseImageAlphaAsMask { get; init; }
         public JsonObject? PaintCanvasViewModel { get; init; }
     }*/
+
+    /// <summary>
+    /// Clears all drawn paths on the canvas, resetting the mask to empty.
+    /// Called when auto-scaling to ensure consistent state.
+    /// </summary>
+    public void ClearAllPaths()
+    {
+        PaintCanvasViewModel.Paths.Clear();
+        PaintCanvasViewModel.TemporaryPaths.Clear();
+        InvalidateCachedMaskRenderImage();
+        _cachedMaskRenderImage = null;
+    }
+
+    /// <summary>
+    /// Updates the canvas size to the specified dimensions and refreshes the view.
+    /// Called when auto-scaling to match video frame dimensions.
+    /// </summary>
+    public void UpdateCanvasSize(System.Drawing.Size newSize)
+    {
+        PaintCanvasViewModel.CanvasSize = newSize;
+        InvalidateCachedMaskRenderImage();
+    }
+
     public void Dispose()
     {
         _cachedMaskRenderInverseAlphaImage?.Dispose();

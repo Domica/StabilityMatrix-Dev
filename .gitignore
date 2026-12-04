@@ -401,3 +401,6 @@ FodyWeavers.xsd
 # JetBrains Rider
 *.sln.iml
 .husky/pre-commit
+
+# WorkBuddy local project data
+.workbuddy-ai/

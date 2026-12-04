@@ -988,6 +988,8 @@ The gallery images are often inpainted, but you will get something very similar 
         DialogFactory.Get<InferenceWan2ImageToVideoViewModel>();
     public static InferenceWanVideoInpaintViewModel InferenceWanVideoInpaintViewModel =>
         DialogFactory.Get<InferenceWanVideoInpaintViewModel>();
+    public static InferenceWanAnimateViewModel InferenceWanAnimateViewModel =>
+        DialogFactory.Get<InferenceWanAnimateViewModel>();
     public static InferenceMinimaxDirectorViewModel InferenceMinimaxDirectorViewModel =>
         DialogFactory.Get<InferenceMinimaxDirectorViewModel>();
     public static InferenceVideoUpscaleViewModel InferenceVideoUpscaleViewModel =>

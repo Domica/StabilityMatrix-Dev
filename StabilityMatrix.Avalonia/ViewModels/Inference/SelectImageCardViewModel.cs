@@ -42,11 +42,12 @@ public partial class SelectImageCardViewModel(
         {
             Patterns = new[] { "*.png", "*.jpg", "*.jpeg" },
             AppleUniformTypeIdentifiers = new[] { "public.jpeg", "public.png" },
-            MimeTypes = new[] { "image/jpeg", "image/png" }
+            MimeTypes = new[] { "image/jpeg", "image/png" },
         };
 
-    private readonly Lazy<MaskEditorViewModel> _lazyMaskEditorViewModel =
-        new(vmFactory.Get<MaskEditorViewModel>);
+    private readonly Lazy<MaskEditorViewModel> _lazyMaskEditorViewModel = new(
+        vmFactory.Get<MaskEditorViewModel>
+    );
 
     /// <summary>
     /// When true, enables a button to open a mask editor for the image.
@@ -178,7 +179,12 @@ public partial class SelectImageCardViewModel(
         var files = await App.StorageProvider.OpenFilePickerAsync(
             new FilePickerOpenOptions
             {
-                FileTypeFilter = [FilePickerFileTypes.ImagePng, FilePickerFileTypes.ImageJpg, SupportedImages]
+                FileTypeFilter =
+                [
+                    FilePickerFileTypes.ImagePng,
+                    FilePickerFileTypes.ImageJpg,
+                    SupportedImages,
+                ],
             }
         );
 
@@ -267,7 +273,7 @@ public partial class SelectImageCardViewModel(
     /// <summary>
     /// Calls <see cref="LoadUserImage"/> with notification error handling.
     /// </summary>
-    private void LoadUserImageSafe(ImageSource image)
+    internal void LoadUserImageSafe(ImageSource image)
     {
         try
         {
@@ -292,5 +298,37 @@ public partial class SelectImageCardViewModel(
         ImageSource = image;
 
         // current?.Dispose();
+    }
+
+    /// <summary>
+    /// Scales the image to fit within the target dimensions while preserving aspect ratio.
+    /// Updates the displayed image size and clears any mask for consistency.
+    /// </summary>
+    public void ScaleToFit(int targetW, int targetH)
+    {
+        if (ImageSource is null)
+            return;
+
+        // Clear existing mask to ensure clean slate after scaling
+        MaskEditorViewModel?.ClearAllPaths();
+
+        // Update the displayed bitmap size to match video frame dimensions
+        CurrentBitmapSize = new Size(targetW, targetH);
+
+        // Force the mask editor to resize its canvas
+        MaskEditorViewModel?.UpdateCanvasSize(new Size(targetW, targetH));
+
+        LastMaskImage = null; // Reset cached mask path
+    }
+
+    /// <summary>
+    /// Forces a reload of the current image at a new size.
+    /// </summary>
+    public void ReloadAtSize(int targetW, int targetH)
+    {
+        if (ImageSource?.LocalFile?.FullPath is not { } path || !File.Exists(path))
+            return;
+
+        CurrentBitmapSize = new Size(targetW, targetH);
     }
 }

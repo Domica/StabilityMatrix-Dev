@@ -709,6 +709,54 @@ public class ComfyNodeBuilder
         public ImageNodeConnection? ReferenceImage { get; init; }
     }
 
+    /// <summary>
+    /// Wan 2.2 Animate (14B) conditioning node for face swap / character replacement.
+    /// Builds the concat latent, pose latent and face pixel conditioning consumed by the
+    /// AnimateWanModel. Outputs (in order): positive, negative, latent, trim_latent,
+    /// trim_image, video_frame_offset.
+    /// Requires the Wan2.2-Animate model (detected by its face_adapter weights) and a 16-channel
+    /// Wan 2.1 VAE - NOT the 48-channel Wan 2.2 VAE.
+    /// </summary>
+    public record WanAnimateToVideo
+        : ComfyTypedNodeBase<
+            ConditioningNodeConnection,
+            ConditioningNodeConnection,
+            LatentNodeConnection,
+            IntNodeConnection,
+            IntNodeConnection,
+            IntNodeConnection
+        >
+    {
+        public required ConditioningNodeConnection Positive { get; init; }
+        public required ConditioningNodeConnection Negative { get; init; }
+        public required VAENodeConnection Vae { get; init; }
+        public required int Width { get; init; }
+        public required int Height { get; init; }
+        public required int Length { get; init; }
+        public required int BatchSize { get; init; }
+        public int ContinueMotionMaxFrames { get; init; } = 5;
+        public int VideoFrameOffset { get; init; } = 0;
+
+        /// <summary>CLIP Vision encoding of the reference (target) face image.</summary>
+        public ClipVisionOutputNodeConnection? ClipVisionOutput { get; init; }
+
+        /// <summary>Target identity image - the new face to swap in.</summary>
+        public ImageNodeConnection? ReferenceImage { get; init; }
+
+        /// <summary>Driving video frames whose facial expressions / lip motion are copied.</summary>
+        public ImageNodeConnection? FaceVideo { get; init; }
+
+        /// <summary>DWPose skeleton frames of the driving video (IMAGE batch).</summary>
+        public ImageNodeConnection? PoseVideo { get; init; }
+
+        public ImageNodeConnection? BackgroundVideo { get; init; }
+
+        /// <summary>Optional SAM2 mask - white = regenerate, black = keep.</summary>
+        public ImageMaskConnection? CharacterMask { get; init; }
+
+        public ImageNodeConnection? ContinueMotion { get; init; }
+    }
+
     /// <summary>Trims the reference-image latent frames off the sampled latent. trim_amount comes from WanVaceToVideo output 4.</summary>
     public record TrimVideoLatent : ComfyTypedNodeBase<LatentNodeConnection>
     {

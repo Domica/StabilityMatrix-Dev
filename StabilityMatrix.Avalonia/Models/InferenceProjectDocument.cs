@@ -42,6 +42,8 @@ public class InferenceProjectDocument : ICloneable
                 InferenceWanImageToVideoViewModel => InferenceProjectType.WanImageToVideo,
                 InferenceWan2ImageToVideoViewModel => InferenceProjectType.Wan2ImageToVideo,
                 InferenceWanVideoInpaintViewModel => InferenceProjectType.WanVideoInpaint,
+                InferenceWanAnimateViewModel => InferenceProjectType.WanAnimate,
+                InferenceWanVideoTestViewModel => InferenceProjectType.WanVideoTest,
                 InferenceWanTextToVideoViewModel => InferenceProjectType.WanTextToVideo,
                 InferenceImageOutpaintViewModel => InferenceProjectType.Outpaint,
                 InferenceMinimaxDirectorViewModel => InferenceProjectType.MinimaxDirector,

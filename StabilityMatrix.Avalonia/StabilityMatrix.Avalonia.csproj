@@ -275,6 +275,10 @@
         <DependentUpon>InferenceWanVideoInpaintView.axaml</DependentUpon>
         <SubType>Code</SubType>
       </Compile>
+      <Compile Update="Views\Inference\InferenceWanAnimateView.axaml.cs">
+        <DependentUpon>InferenceWanAnimateView.axaml</DependentUpon>
+        <SubType>Code</SubType>
+      </Compile>
       <Compile Update="Views\Inference\InferenceMinimaxDirectorView.axaml.cs">
         <DependentUpon>InferenceMinimaxDirectorView.axaml</DependentUpon>
         <SubType>Code</SubType>

@@ -1,0 +1,610 @@
+﻿<controls:UserControlBase
+    x:Class="StabilityMatrix.Avalonia.Views.Inference.InferenceWanVideoTestView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:avalonia="https://github.com/projektanker/icons.avalonia"
+    xmlns:controls="clr-namespace:StabilityMatrix.Avalonia.Controls"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:inference="clr-namespace:StabilityMatrix.Avalonia.ViewModels.Inference"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:mocks="clr-namespace:StabilityMatrix.Avalonia.DesignData"
+    xmlns:modelsInference="clr-namespace:StabilityMatrix.Avalonia.Models.Inference"
+    d:DataContext="{x:Static mocks:DesignData.InferenceWanAnimateViewModel}"
+    d:DesignHeight="750"
+    d:DesignWidth="1100"
+    x:DataType="inference:InferenceWanVideoTestViewModel"
+    mc:Ignorable="d">
+    <Grid Margin="2,0,2,8">
+        <DockControl
+            x:Name="Dock"
+            InitializeFactory="True"
+            InitializeLayout="True">
+            <DockControl.Factory>
+                <Factory />
+            </DockControl.Factory>
+
+            <RootDock
+                x:Name="Root"
+                DefaultDockable="{Binding #MainLayout}"
+                Id="Root"
+                IsCollapsable="False">
+
+                <ProportionalDock
+                    x:Name="MainLayout"
+                    Id="MainLayout"
+                    Orientation="Horizontal">
+
+                    <!--  Left: config cards (model / sampler / seed / batch / video output)  -->
+                    <ToolDock
+                        x:Name="ConfigPane"
+                        Alignment="Left"
+                        Id="ConfigPane"
+                        Proportion="0.22">
+                        <Tool
+                            x:Name="ConfigTool"
+                            Title="Config"
+                            x:DataType="Tool"
+                            CanClose="False"
+                            Id="ConfigTool">
+                            <controls:StackCard DataContext="{ReflectionBinding ElementName=Dock, Path=DataContext.StackCardViewModel}" Opacity="1" />
+                        </Tool>
+                    </ToolDock>
+
+                    <ProportionalDockSplitter x:Name="Splitter1" Id="Splitter1" />
+
+                    <!--  Center: video + reference + subflow config + debug  -->
+                    <ProportionalDock
+                        x:Name="CenterProportionalDock"
+                        Id="CenterProportionalDock"
+                        Orientation="Vertical">
+
+                        <!--  Driving video + reference image  -->
+                        <ToolDock
+                            x:Name="VideoPane"
+                            Alignment="Left"
+                            Id="VideoPane"
+                            Proportion="0.45">
+                            <Tool
+                                x:Name="VideoTool"
+                                Title="Driving Video &amp; Target Face"
+                                x:DataType="Tool"
+                                CanClose="False"
+                                Id="VideoTool">
+                                <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                                    <Grid
+                                        Margin="0,0,8,8"
+                                        x:CompileBindings="False"
+                                        DataContext="{Binding ElementName=Dock, Path=DataContext}"
+                                        Opacity="1"
+                                        RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto,*">
+                                        <!--  Row 0: Driving video selector  -->
+                                        <Grid
+                                            Grid.Row="0"
+                                            Margin="0,0,0,8"
+                                            ColumnDefinitions="*,Auto">
+                                            <StackPanel VerticalAlignment="Center" Spacing="4">
+                                                <TextBlock
+                                                    Foreground="#cccccc"
+                                                    Text="{Binding VideoInputPath, FallbackValue='No driving video selected'}"
+                                                    TextWrapping="Wrap"
+                                                    ToolTip.Tip="Driving video - its motion and lip-sync are used as the base" />
+                                                <TextBlock
+                                                    FontSize="11"
+                                                    Foreground="#888888"
+                                                    Text="Driving Video" />
+                                                <CheckBox
+                                                    Content="Chunked processing (full video, 25 frames per pass)"
+                                                    IsChecked="{Binding EnableChunkedProcessing}"
+                                                    ToolTip.Tip="When checked, the video is split into 25-frame chunks. Each chunk runs as a separate ComfyUI prompt, then the MP4s are joined. Use with Tracked region for long videos." />
+                                                <CheckBox
+                                                    Content="Tracked region (SAM2 follows painted mask)"
+                                                    IsChecked="{Binding UseTrackedRegion}"
+                                                    ToolTip.Tip="Recommended: SAM2 tracks the painted face region through the video. Only small crops are generated, and frames without the face are left untouched." />
+                                                <StackPanel
+                                                    IsVisible="{Binding UseTrackedRegion}"
+                                                    Orientation="Horizontal"
+                                                    Spacing="8">
+                                                    <TextBlock
+                                                        VerticalAlignment="Center"
+                                                        FontSize="11"
+                                                        Foreground="#888888"
+                                                        Text="SAM2 track size" />
+                                                    <NumericUpDown
+                                                        Width="112"
+                                                        Increment="32"
+                                                        Maximum="640"
+                                                        Minimum="192"
+                                                        ToolTip.Tip="Longest side used for SAM2 propagation. Smaller is much faster; crop boxes are mapped back to the native video resolution."
+                                                        Value="{Binding Sam2TrackingMaxSide}" />
+                                                </StackPanel>
+                                                <StackPanel
+                                                    IsVisible="{Binding UseTrackedRegion}"
+                                                    Orientation="Horizontal"
+                                                    Spacing="8">
+                                                    <TextBlock
+                                                        VerticalAlignment="Center"
+                                                        FontSize="11"
+                                                        Foreground="#888888"
+                                                        Text="SAM2 device" />
+                                                    <ComboBox
+                                                        Width="86"
+                                                        ItemsSource="{Binding Sam2Devices}"
+                                                        SelectedItem="{Binding Sam2Device}" />
+                                                    <TextBlock
+                                                        VerticalAlignment="Center"
+                                                        FontSize="11"
+                                                        Foreground="#888888"
+                                                        Text="Precision" />
+                                                    <ComboBox
+                                                        Width="86"
+                                                        ItemsSource="{Binding Sam2Precisions}"
+                                                        SelectedItem="{Binding Sam2Precision}" />
+                                                </StackPanel>
+                                                <CheckBox
+                                                    Content="Full-frame tracked mode (follows face, slower)"
+                                                    IsChecked="{Binding UseFullFrameTracking}"
+                                                    ToolTip.Tip="ON: process whole frames so the face is tracked per frame and scene cuts are followed. Sampling is capped to ~512x288 for low VRAM, then the output is upscaled. OFF: fast static crop from the painted 1st-frame mask." />
+                                            </StackPanel>
+                                            <Button
+                                                Grid.Column="1"
+                                                Margin="8,0,0,0"
+                                                Padding="12,6"
+                                                HorizontalAlignment="Right"
+                                                avalonia:Attached.Icon="fa-solid fa-folder-open"
+                                                Classes="accent"
+                                                Command="{Binding BrowseVideoCommand}"
+                                                ToolTip.Tip="Select the driving video" />
+                                        </Grid>
+
+                                        <!--  Row 1: Reference image tabs  -->
+                                        <TabControl
+                                            Grid.Row="1"
+                                            Margin="0,0,0,8"
+                                            SelectedIndex="{Binding SelectedReferenceTabIndex}">
+                                            <TabItem Header="Reference Video">
+                                                <Grid ColumnDefinitions="*,Auto,Auto">
+                                                    <StackPanel VerticalAlignment="Center" Spacing="4">
+                                                        <TextBlock
+                                                            Foreground="#cccccc"
+                                                            Text="{Binding ReferenceVideoInputPath, FallbackValue='No reference video selected'}"
+                                                            TextWrapping="Wrap"
+                                                            ToolTip.Tip="Reference video - face source for motion / lip-sync" />
+                                                        <TextBlock
+                                                            FontSize="11"
+                                                            Foreground="#888888"
+                                                            Text="Reference Video" />
+                                                    </StackPanel>
+                                                    <Button
+                                                        Grid.Column="1"
+                                                        Margin="8,0,0,0"
+                                                        Padding="12,6"
+                                                        HorizontalAlignment="Right"
+                                                        avalonia:Attached.Icon="fa-solid fa-folder-open"
+                                                        Classes="accent"
+                                                        Command="{Binding BrowseReferenceVideoCommand}"
+                                                        ToolTip.Tip="Select the reference video" />
+                                                    <Button
+                                                        Grid.Column="2"
+                                                        Margin="4,0,0,0"
+                                                        Padding="10,6"
+                                                        HorizontalAlignment="Right"
+                                                        avalonia:Attached.Icon="fa-solid fa-image"
+                                                        Classes="outline"
+                                                        Command="{Binding ExtractFrameFromReferenceVideoCommand}"
+                                                        ToolTip.Tip="Extract a frame from the reference video onto the 1st Frame tab, then paint the face mask there" />
+                                                </Grid>
+                                            </TabItem>
+                                            <TabItem Header="1st Frame">
+                                                <Grid RowDefinitions="Auto,Auto,*">
+                                                    <TextBlock
+                                                        Grid.Row="0"
+                                                        Margin="0,0,0,4"
+                                                        FontSize="11"
+                                                        Foreground="#e0b060"
+                                                        Text="Extracted frame from reference video. Use the mask (Layer) button to paint the face region that the subflow will process."
+                                                        TextWrapping="Wrap" />
+                                                    <CheckBox
+                                                        Grid.Row="1"
+                                                        Margin="0,0,0,4"
+                                                        Content="Use painted 1st-frame mask for subflow region"
+                                                        IsChecked="{Binding UsePaintedFrameMask}"
+                                                        ToolTip.Tip="When checked, the painted white region defines the crop and character mask. When unchecked, the numeric Mask X/Y/W/H rectangle is used." />
+                                                    <controls:SelectImageCard
+                                                        Grid.Row="2"
+                                                        x:CompileBindings="False"
+                                                        DataContext="{Binding FirstFrameCardViewModel}" />
+                                                </Grid>
+                                            </TabItem>
+                                            <TabItem Header="Reference Image">
+                                                <Grid RowDefinitions="Auto,*">
+                                                    <TextBlock
+                                                        Grid.Row="0"
+                                                        Margin="0,0,0,8"
+                                                        FontSize="11"
+                                                        Foreground="#e0b060"
+                                                        Text="Reference image for face replacement (target face):"
+                                                        TextWrapping="Wrap" />
+                                                    <controls:SelectImageCard
+                                                        Grid.Row="1"
+                                                        x:CompileBindings="False"
+                                                        DataContext="{Binding ReferenceImageCardViewModel}" />
+                                                </Grid>
+                                            </TabItem>
+                                        </TabControl>
+
+                                        <!--  Row 2: Subflow architecture hint  -->
+                                        <TextBlock
+                                            Grid.Row="2"
+                                            FontSize="11"
+                                            Foreground="#e0b060"
+                                            Text="SUBFLOW ARCHITECTURE: crop masked region → WanAnimateToVideo (subflow) → KSample → VAE decode → ImageCompositeMasked back onto original frames → Save. Original video outside the mask is untouched."
+                                            TextWrapping="Wrap" />
+
+                                        <!--  Row 3: Pose + VAE hints  -->
+                                        <StackPanel
+                                            Grid.Row="3"
+                                            Margin="0,0,0,8"
+                                            Spacing="6">
+                                            <CheckBox
+                                                Content="Low VRAM profile (chunked 832x480 recommended)"
+                                                IsChecked="{Binding LowVramMode}"
+                                                IsVisible="{Binding LowVramMode, Converter={x:Static BoolConverters.Not}}" />
+                                        </StackPanel>
+
+                                        <!--  Row 4: Reference image hint (Reference Image tab only)  -->
+                                        <TextBlock
+                                            Grid.Row="4"
+                                            FontSize="11"
+                                            Foreground="#e0b060"
+                                            IsVisible="{Binding IsReferenceImageTabSelected}"
+                                            Text="REFERENCE IMAGE (target face): front or 3/4 side face, single person, well-lit. With two people in it, both identities blend and every face melts."
+                                            TextWrapping="Wrap" />
+                                        <!--  Row 5: Auto/Manual toggle (always visible) + Full/Left face/Right face buttons (Manual only)  -->
+                                        <StackPanel
+                                            Grid.Row="5"
+                                            IsVisible="{Binding IsReferenceImageTabSelected}"
+                                            Orientation="Horizontal"
+                                            Spacing="4">
+                                            <CheckBox
+                                                Margin="0,0,8,0"
+                                                Content="Manual crop mode"
+                                                IsChecked="{Binding IsManualCropMode}"
+                                                ToolTip.Tip="Unchecked (Auto): the system uses the full reference image automatically. Checked (Manual): Full/Left face/Right face presets and crop controls become available." />
+                                            <StackPanel
+                                                IsVisible="{Binding IsManualCropMode}"
+                                                Orientation="Horizontal"
+                                                Spacing="4">
+                                                <Button
+                                                    Command="{Binding UseFullReferenceCommand}"
+                                                    Content="Full"
+                                                    ToolTip.Tip="Use the whole reference image" />
+                                                <Button
+                                                    Command="{Binding UseLeftFaceCommand}"
+                                                    Content="Left face"
+                                                    ToolTip.Tip="Crop to the left person's face" />
+                                                <Button
+                                                    Command="{Binding UseRightFaceCommand}"
+                                                    Content="Right face"
+                                                    ToolTip.Tip="Crop to the right person's face" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                        <!--  Row 6: Crop controls (Manual mode only)  -->
+                                        <Grid
+                                            Grid.Row="6"
+                                            ColumnDefinitions="Auto,*,Auto,*,Auto,*,Auto,*"
+                                            IsVisible="{Binding IsReferenceImageCropControlsVisible}"
+                                            RowDefinitions="Auto,Auto">
+                                            <TextBlock VerticalAlignment="Center" Text="Crop X" />
+                                            <NumericUpDown
+                                                Grid.Column="1"
+                                                FormatString="0.00"
+                                                Increment="0.02"
+                                                Maximum="0.95"
+                                                Minimum="0"
+                                                Value="{Binding CropX}" />
+                                            <TextBlock
+                                                Grid.Column="2"
+                                                VerticalAlignment="Center"
+                                                Text="Y" />
+                                            <NumericUpDown
+                                                Grid.Column="3"
+                                                FormatString="0.00"
+                                                Increment="0.02"
+                                                Maximum="0.95"
+                                                Minimum="0"
+                                                Value="{Binding CropY}" />
+                                            <TextBlock
+                                                Grid.Column="4"
+                                                VerticalAlignment="Center"
+                                                Text="W" />
+                                            <NumericUpDown
+                                                Grid.Column="5"
+                                                FormatString="0.00"
+                                                Increment="0.02"
+                                                Maximum="1"
+                                                Minimum="0.05"
+                                                Value="{Binding CropWidth}" />
+                                            <TextBlock
+                                                Grid.Column="6"
+                                                VerticalAlignment="Center"
+                                                Text="H" />
+                                            <NumericUpDown
+                                                Grid.Column="7"
+                                                FormatString="0.00"
+                                                Increment="0.02"
+                                                Maximum="1"
+                                                Minimum="0.05"
+                                                Value="{Binding CropHeight}" />
+                                        </Grid>
+                                        <!--  Row 7: Character mask hint  -->
+                                        <TextBlock
+                                            Grid.Row="7"
+                                            FontSize="11"
+                                            Foreground="#e0b060"
+                                            Text="CHARACTER MASK: only the white region is regenerated with the target identity. Black region (rest of video) is kept from the original driving video."
+                                            TextWrapping="Wrap" />
+                                        <!--  Row 8: Restrict swap checkbox  -->
+                                        <CheckBox
+                                            Grid.Row="8"
+                                            Content="Restrict swap to one person (character mask)"
+                                            IsChecked="{Binding UseCharacterMask}"
+                                            ToolTip.Tip="White = regenerate with the reference face, black = keep the original driving-video pixels." />
+                                        <!--  Row 9: Mask preset buttons  -->
+                                        <StackPanel
+                                            Grid.Row="9"
+                                            IsEnabled="{Binding UseCharacterMask}"
+                                            Orientation="Horizontal"
+                                            Spacing="4">
+                                            <Button
+                                                Command="{Binding UseMaskLeftCommand}"
+                                                Content="Left"
+                                                ToolTip.Tip="Replace the left half (target person on the left)" />
+                                            <Button
+                                                Command="{Binding UseMaskCenterCommand}"
+                                                Content="Center"
+                                                ToolTip.Tip="Replace a centered region" />
+                                            <Button
+                                                Command="{Binding UseMaskRightCommand}"
+                                                Content="Right"
+                                                ToolTip.Tip="Replace the right half" />
+                                            <Button
+                                                Command="{Binding UseMaskFullCommand}"
+                                                Content="Full"
+                                                ToolTip.Tip="Replace the entire frame (no restriction)" />
+                                        </StackPanel>
+                                        <!--  Row 10: Mask X/Y/W/H/Feather  -->
+                                        <Grid
+                                            Grid.Row="10"
+                                            ColumnDefinitions="Auto,*,Auto,*,Auto,*,Auto,*"
+                                            IsEnabled="{Binding UseCharacterMask}"
+                                            RowDefinitions="Auto,Auto">
+                                            <TextBlock VerticalAlignment="Center" Text="Mask X" />
+                                            <NumericUpDown
+                                                Grid.Column="1"
+                                                FormatString="0.00"
+                                                Increment="0.02"
+                                                Maximum="0.95"
+                                                Minimum="0"
+                                                Value="{Binding MaskX}" />
+                                            <TextBlock
+                                                Grid.Column="2"
+                                                VerticalAlignment="Center"
+                                                Text="Y" />
+                                            <NumericUpDown
+                                                Grid.Column="3"
+                                                FormatString="0.00"
+                                                Increment="0.02"
+                                                Maximum="0.95"
+                                                Minimum="0"
+                                                Value="{Binding MaskY}" />
+                                            <TextBlock
+                                                Grid.Column="4"
+                                                VerticalAlignment="Center"
+                                                Text="W" />
+                                            <NumericUpDown
+                                                Grid.Column="5"
+                                                FormatString="0.00"
+                                                Increment="0.02"
+                                                Maximum="1"
+                                                Minimum="0.05"
+                                                Value="{Binding MaskWidth}" />
+                                            <TextBlock
+                                                Grid.Column="6"
+                                                VerticalAlignment="Center"
+                                                Text="H" />
+                                            <NumericUpDown
+                                                Grid.Column="7"
+                                                FormatString="0.00"
+                                                Increment="0.02"
+                                                Maximum="1"
+                                                Minimum="0.05"
+                                                Value="{Binding MaskHeight}" />
+                                            <TextBlock
+                                                Grid.Row="1"
+                                                VerticalAlignment="Center"
+                                                Text="Feather" />
+                                            <NumericUpDown
+                                                Grid.Row="1"
+                                                Grid.Column="1"
+                                                Increment="4"
+                                                Maximum="128"
+                                                Minimum="0"
+                                                Value="{Binding MaskFeather}" />
+                                        </Grid>
+                                        <!--  Row 11: MODEL / VAE hint  -->
+                                        <TextBlock
+                                            Grid.Row="11"
+                                            FontSize="11"
+                                            Foreground="#88c0d0"
+                                            Text="MODEL / VAE: use wan_2.1_vae.safetensors (not light/test VAE). Q4_K_M or better recommended over Q2_K for face quality."
+                                            TextWrapping="Wrap" />
+                                    </Grid>
+                                </ScrollViewer>
+                            </Tool>
+                        </ToolDock>
+
+                        <ProportionalDockSplitter />
+
+                        <!--  Prompt + generate buttons + debug log  -->
+                        <ToolDock
+                            x:Name="PromptPane"
+                            Alignment="Left"
+                            Id="PromptPane"
+                            Proportion="0.3">
+                            <Tool
+                                x:Name="PromptTool"
+                                Title="Prompt &amp; Debug"
+                                x:DataType="Tool"
+                                CanClose="False"
+                                Id="PromptTool">
+                                <Grid
+                                    x:CompileBindings="False"
+                                    DataContext="{Binding ElementName=Dock, Path=DataContext}"
+                                    Opacity="1"
+                                    RowDefinitions="*,Auto">
+                                    <controls:PromptCard DataContext="{Binding PromptCardViewModel}" />
+
+                                    <StackPanel Grid.Row="1" Margin="0,6,0,0">
+                                        <controls:Card Padding="8">
+                                            <Grid HorizontalAlignment="Center" ColumnDefinitions="Auto,*,Auto">
+                                                <Button
+                                                    Margin="4,0"
+                                                    Padding="12,8"
+                                                    HorizontalAlignment="Left"
+                                                    avalonia:Attached.Icon="fa-solid fa-repeat"
+                                                    Classes="transparent"
+                                                    Command="{Binding GenerateImageCommand}"
+                                                    CommandParameter="{x:Static modelsInference:GenerateFlags.UseCurrentSeed}"
+                                                    ToolTip.Tip="Generate with current seed" />
+
+                                                <Button
+                                                    x:Name="GenerateButton"
+                                                    Grid.Column="1"
+                                                    Width="150"
+                                                    HorizontalAlignment="Stretch"
+                                                    Classes="accent"
+                                                    Command="{Binding GenerateImageCommand}"
+                                                    CommandParameter="{x:Static modelsInference:GenerateFlags.None}"
+                                                    HotKey="Ctrl+Enter"
+                                                    IsVisible="{Binding !GenerateImageCommand.CanBeCanceled}"
+                                                    ToolTip.Tip="{Binding $self.HotKey}">
+                                                    <Panel>
+                                                        <TextBlock IsVisible="{Binding #GenerateButton.IsEnabled}" Text="Run WAN VIDEO TEST" />
+                                                        <controls:ProgressRing IsIndeterminate="True" IsVisible="{Binding !#GenerateButton.IsEnabled}" />
+                                                    </Panel>
+                                                </Button>
+
+                                                <Button
+                                                    x:Name="CancelButton"
+                                                    Grid.Column="1"
+                                                    Width="150"
+                                                    HorizontalAlignment="Stretch"
+                                                    avalonia:Attached.Icon="fa-solid fa-stop"
+                                                    Command="{Binding GenerateImageCancelCommand}"
+                                                    IsVisible="{Binding GenerateImageCommand.CanBeCanceled}" />
+                                            </Grid>
+                                        </controls:Card>
+
+                                    </StackPanel>
+                                </Grid>
+                            </Tool>
+                        </ToolDock>
+
+                    </ProportionalDock>
+
+                    <ProportionalDockSplitter x:Name="Splitter2" Id="Splitter2" />
+
+                    <!--  Right: output gallery + progress + debug log  -->
+                    <ProportionalDock
+                        x:Name="ImageGalleryPane"
+                        Id="ImageGalleryPane"
+                        Orientation="Vertical"
+                        Proportion="0.35">
+                        <ToolDock x:Name="ImageGalleryToolDock" Id="ImageGalleryToolDock">
+                            <Tool
+                                x:Name="ImageGalleryTool"
+                                Title="Video Output"
+                                x:DataType="Tool"
+                                CanClose="False"
+                                Id="ImageGalleryTool">
+                                <Grid x:CompileBindings="False" DataContext="{Binding ElementName=Dock, Path=DataContext}">
+                                    <controls:ImageGalleryCard Grid.Row="0" DataContext="{Binding ImageGalleryCardViewModel}" />
+                                    <StackPanel
+                                        Margin="2,1,2,4"
+                                        VerticalAlignment="Top"
+                                        DataContext="{Binding OutputProgress}"
+                                        Spacing="4">
+                                        <TextBlock
+                                            FontSize="11"
+                                            Foreground="#88c0d0"
+                                            Text="{Binding SubflowStatus}"
+                                            TextAlignment="Center" />
+                                        <ProgressBar
+                                            IsIndeterminate="{Binding IsIndeterminate}"
+                                            IsVisible="{Binding IsProgressVisible}"
+                                            Maximum="{Binding Maximum}"
+                                            Value="{Binding Value}" />
+                                        <TextBlock
+                                            Margin="0,10,0,0"
+                                            IsVisible="{Binding IsTextVisible}"
+                                            Text="{Binding Text}"
+                                            TextAlignment="Center" />
+                                    </StackPanel>
+                                </Grid>
+                            </Tool>
+                        </ToolDock>
+
+                        <ToolDock x:Name="LogPane" Id="LogPane">
+                            <Tool
+                                x:Name="LogTool"
+                                Title="Debug Log"
+                                x:DataType="Tool"
+                                CanClose="False"
+                                Id="LogTool">
+                                <Grid
+                                    Margin="0,0,8,8"
+                                    DataContext="{Binding ElementName=Dock, Path=DataContext}"
+                                    RowDefinitions="Auto,*,Auto">
+                                    <TextBlock
+                                        Grid.Row="0"
+                                        Margin="0,0,0,4"
+                                        FontSize="11"
+                                        Foreground="#e0b060"
+                                        Text="Subflow debug log (crop → subflow → composite → save):" />
+                                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                                        <TextBlock
+                                            FontFamily="Consolas"
+                                            FontSize="10"
+                                            Foreground="#cccccc"
+                                            Text="{Binding DebugLog, FallbackValue='Idle'}"
+                                            TextWrapping="Wrap" />
+                                    </ScrollViewer>
+
+                                    <StackPanel
+                                        Grid.Row="2"
+                                        Margin="0,6,0,0"
+                                        Orientation="Horizontal"
+                                        Spacing="6">
+                                        <Button
+                                            Padding="8,4"
+                                            HorizontalAlignment="Left"
+                                            Classes="transparent"
+                                            Command="{Binding ClearDebugLogCommand}"
+                                            Content="Clear Debug Log" />
+                                        <Button
+                                            Padding="8,4"
+                                            HorizontalAlignment="Left"
+                                            Classes="transparent"
+                                            Command="{Binding CopyDebugLogCommand}"
+                                            Content="Copy to Clipboard"
+                                            ToolTip.Tip="Copy the entire debug log to the clipboard" />
+                                    </StackPanel>
+                                </Grid>
+                            </Tool>
+                        </ToolDock>
+                    </ProportionalDock>
+                </ProportionalDock>
+            </RootDock>
+        </DockControl>
+    </Grid>
+</controls:UserControlBase>

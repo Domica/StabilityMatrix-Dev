@@ -106,7 +106,7 @@ public partial class WanModelCardViewModel(
                 {
                     Name = e.Nodes.GetUniqueName(nameof(ComfyNodeBuilder.UnetLoaderGGUF)),
                     UnetName =
-                        SelectedModel?.RelativePath ?? throw new ValidationException("Model not selected")
+                        SelectedModel?.RelativePath ?? throw new ValidationException("Model not selected"),
                 }
             );
         }
@@ -118,7 +118,7 @@ public partial class WanModelCardViewModel(
                     Name = e.Nodes.GetUniqueName(nameof(ComfyNodeBuilder.UNETLoader)),
                     UnetName =
                         SelectedModel?.RelativePath ?? throw new ValidationException("Model not selected"),
-                    WeightDtype = SelectedDType ?? "fp8_e4m3fn_fast"
+                    WeightDtype = SelectedDType ?? "fp8_e4m3fn_fast",
                 }
             );
         }
@@ -128,22 +128,43 @@ public partial class WanModelCardViewModel(
             {
                 Name = e.Nodes.GetUniqueName(nameof(ComfyNodeBuilder.ModelSamplingSD3)),
                 Model = modelLoader.Output,
-                Shift = Shift
+                Shift = Shift,
             }
         );
 
         e.Builder.Connections.Base.Model = modelSamplingSd3.Output;
 
-        var clipLoader = e.Nodes.AddTypedNode(
-            new ComfyNodeBuilder.CLIPLoader
-            {
-                Name = e.Nodes.GetUniqueName(nameof(ComfyNodeBuilder.CLIPLoader)),
-                ClipName =
-                    SelectedClipModel?.RelativePath
-                    ?? throw new ValidationException("No Clip Model Selected"),
-                Type = "wan"
-            }
-        );
+        // Text encoder: pick the loader from the FILE FORMAT, not from a fixed workflow, so the
+        // user can freely swap between the small GGUF umt5 (fits 6 GB VRAM / 16 GB RAM) and the
+        // higher-precision fp8 safetensors one without touching the graph. Both loaders emit the
+        // same ClipNodeConnection, so every downstream Wan node stays identical.
+        var clipPath =
+            SelectedClipModel?.RelativePath ?? throw new ValidationException("No Clip Model Selected");
+        ComfyTypedNodeBase<ClipNodeConnection> clipLoader;
+        if (clipPath.EndsWith(".gguf", StringComparison.OrdinalIgnoreCase))
+        {
+            // ComfyUI-GGUF's CLIPLoaderGGUF - required for umt5-xxl-encoder-Q4_K_M.gguf etc.
+            clipLoader = e.Nodes.AddTypedNode(
+                new ComfyNodeBuilder.CLIPLoaderGGUF
+                {
+                    Name = e.Nodes.GetUniqueName(nameof(ComfyNodeBuilder.CLIPLoaderGGUF)),
+                    ClipName = clipPath,
+                    Type = "wan",
+                }
+            );
+        }
+        else
+        {
+            // Native ComfyUI CLIPLoader for .safetensors text encoders.
+            clipLoader = e.Nodes.AddTypedNode(
+                new ComfyNodeBuilder.CLIPLoader
+                {
+                    Name = e.Nodes.GetUniqueName(nameof(ComfyNodeBuilder.CLIPLoader)),
+                    ClipName = clipPath,
+                    Type = "wan",
+                }
+            );
+        }
 
         e.Builder.Connections.Base.Clip = clipLoader.Output;
 
@@ -151,7 +172,7 @@ public partial class WanModelCardViewModel(
             new ComfyNodeBuilder.VAELoader
             {
                 Name = e.Nodes.GetUniqueName(nameof(ComfyNodeBuilder.VAELoader)),
-                VaeName = SelectedVae?.RelativePath ?? throw new ValidationException("No VAE Selected")
+                VaeName = SelectedVae?.RelativePath ?? throw new ValidationException("No VAE Selected"),
             }
         );
         e.Builder.Connections.Base.VAE = vaeLoader.Output;
@@ -171,7 +192,7 @@ public partial class WanModelCardViewModel(
                 Name = e.Nodes.GetUniqueName(nameof(ComfyNodeBuilder.CLIPVisionLoader)),
                 ClipName =
                     SelectedClipVisionModel?.RelativePath
-                    ?? throw new ValidationException("No Clip Vision Model Selected")
+                    ?? throw new ValidationException("No Clip Vision Model Selected"),
             }
         );
 
@@ -191,10 +212,9 @@ public partial class WanModelCardViewModel(
         // First try hash match
         if (parameters.ModelHash is not null)
         {
-            model = currentModels.FirstOrDefault(
-                m =>
-                    m.Local?.ConnectedModelInfo?.Hashes.SHA256 is { } sha256
-                    && sha256.StartsWith(parameters.ModelHash, StringComparison.InvariantCultureIgnoreCase)
+            model = currentModels.FirstOrDefault(m =>
+                m.Local?.ConnectedModelInfo?.Hashes.SHA256 is { } sha256
+                && sha256.StartsWith(parameters.ModelHash, StringComparison.InvariantCultureIgnoreCase)
             );
         }
         else
@@ -215,7 +235,7 @@ public partial class WanModelCardViewModel(
         return parameters with
         {
             ModelName = SelectedModel?.FileName,
-            ModelHash = SelectedModel?.Local?.ConnectedModelInfo?.Hashes.SHA256
+            ModelHash = SelectedModel?.Local?.ConnectedModelInfo?.Hashes.SHA256,
         };
     }
 }

@@ -81,4 +81,14 @@ public partial class InferencePage : UserControlBase
     {
         (DataContext as InferenceViewModel)!.AddTabCommand.Execute(InferenceProjectType.WanVideoInpaint);
     }
+
+    private void AddTabMenu_WanAnimate_OnClick(object? sender, RoutedEventArgs e)
+    {
+        (DataContext as InferenceViewModel)!.AddTabCommand.Execute(InferenceProjectType.WanAnimate);
+    }
+
+    private void AddTabMenu_WanVideoTest_OnClick(object? sender, RoutedEventArgs e)
+    {
+        (DataContext as InferenceViewModel)!.AddTabCommand.Execute(InferenceProjectType.WanVideoTest);
+    }
 }

@@ -87,6 +87,12 @@ public partial class PromptCardViewModel
     private bool isNegativePromptEnabled = true;
 
     [ObservableProperty]
+    private bool isPromptEditorExpanded;
+
+    [ObservableProperty]
+    private bool isNegativePromptEditorExpanded;
+
+    [ObservableProperty]
     private bool isThinkingEnabled;
 
     [ObservableProperty]
@@ -341,8 +347,7 @@ public partial class PromptCardViewModel
                     Name = $"PositiveCLIP_{modelConnections.Name}",
                     Clip = e.Builder.Connections.Base.Clip!,
                     Text =
-                        e.Builder.Connections.RuntimePositivePrompt
-                        ?? e.Builder.Connections.PositivePrompt,
+                        e.Builder.Connections.RuntimePositivePrompt ?? e.Builder.Connections.PositivePrompt,
                 }
             );
             var negativeClip = e.Nodes.AddTypedNode(
@@ -758,6 +763,8 @@ public partial class PromptCardViewModel
                 Prompt = PromptDocument.Text,
                 NegativePrompt = NegativePromptDocument.Text,
                 ModulesCardState = ModulesCardViewModel.SaveStateToJsonObject(),
+                IsPromptEditorExpanded = IsPromptEditorExpanded,
+                IsNegativePromptEditorExpanded = IsNegativePromptEditorExpanded,
             }
         );
     }
@@ -769,6 +776,8 @@ public partial class PromptCardViewModel
 
         PromptDocument.Text = model.Prompt ?? "";
         NegativePromptDocument.Text = model.NegativePrompt ?? "";
+        IsPromptEditorExpanded = model.IsPromptEditorExpanded;
+        IsNegativePromptEditorExpanded = model.IsNegativePromptEditorExpanded;
 
         if (model.ModulesCardState is not null)
         {

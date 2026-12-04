@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using System.Reflection;
 using System.Text.Json.Serialization;
 using StabilityMatrix.Core.Attributes;
@@ -182,4 +182,42 @@ public abstract record ComfyTypedNodeBase<TOutput1, TOutput2, TOutput3, TOutput4
     public static implicit operator NamedComfyNode<TOutput1, TOutput2, TOutput3, TOutput4, TOutput5>(
         ComfyTypedNodeBase<TOutput1, TOutput2, TOutput3, TOutput4, TOutput5> node
     ) => (NamedComfyNode<TOutput1, TOutput2, TOutput3, TOutput4, TOutput5>)node.ToNamedNode();
+}
+
+public abstract record ComfyTypedNodeBase<TOutput1, TOutput2, TOutput3, TOutput4, TOutput5, TOutput6>
+    : ComfyTypedNodeBase
+    where TOutput1 : NodeConnectionBase, new()
+    where TOutput2 : NodeConnectionBase, new()
+    where TOutput3 : NodeConnectionBase, new()
+    where TOutput4 : NodeConnectionBase, new()
+    where TOutput5 : NodeConnectionBase, new()
+    where TOutput6 : NodeConnectionBase, new()
+{
+    [JsonIgnore]
+    public TOutput1 Output1 => new() { Data = new object[] { Name, 0 } };
+
+    [JsonIgnore]
+    public TOutput2 Output2 => new() { Data = new object[] { Name, 1 } };
+
+    [JsonIgnore]
+    public TOutput3 Output3 => new() { Data = new object[] { Name, 2 } };
+
+    [JsonIgnore]
+    public TOutput4 Output4 => new() { Data = new object[] { Name, 3 } };
+
+    [JsonIgnore]
+    public TOutput5 Output5 => new() { Data = new object[] { Name, 4 } };
+
+    [JsonIgnore]
+    public TOutput6 Output6 => new() { Data = new object[] { Name, 5 } };
+
+    public static implicit operator NamedComfyNode<
+        TOutput1,
+        TOutput2,
+        TOutput3,
+        TOutput4,
+        TOutput5,
+        TOutput6
+    >(ComfyTypedNodeBase<TOutput1, TOutput2, TOutput3, TOutput4, TOutput5, TOutput6> node) =>
+        (NamedComfyNode<TOutput1, TOutput2, TOutput3, TOutput4, TOutput5, TOutput6>)node.ToNamedNode();
 }

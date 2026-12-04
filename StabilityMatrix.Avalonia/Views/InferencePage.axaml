@@ -119,6 +119,22 @@
                     </ui:CommandBarButton.IconSource>
                 </ui:CommandBarButton>
                 <ui:CommandBarButton
+                    Click="AddTabMenu_WanAnimate_OnClick"
+                    Label="Wan Animate"
+                    ToolTip.Tip="Wan 2.2 Animate - face swap with lip-sync">
+                    <ui:CommandBarButton.IconSource>
+                        <fluentIcons:SymbolIconSource FontSize="10" Symbol="Person" />
+                    </ui:CommandBarButton.IconSource>
+                </ui:CommandBarButton>
+                <ui:CommandBarButton
+                    Click="AddTabMenu_WanVideoTest_OnClick"
+                    Label="WAN VIDEO TEST"
+                    ToolTip.Tip="WAN VIDEO TEST - subflow masked region processing with progress and debug logs">
+                    <ui:CommandBarButton.IconSource>
+                        <fluentIcons:SymbolIconSource FontSize="10" Symbol="Video" />
+                    </ui:CommandBarButton.IconSource>
+                </ui:CommandBarButton>
+                <ui:CommandBarButton
                     Click="AddTabMenu_OnClick"
                     Label="MiniMax Director"
                     Tag="{x:Static inference:InferenceProjectType.MinimaxDirector}"

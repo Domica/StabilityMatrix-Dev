@@ -14,6 +14,8 @@ public enum InferenceProjectType
     Wan2ImageToVideo,
     Outpaint,
     WanVideoInpaint,
+    WanAnimate,
+    WanVideoTest,
     MinimaxDirector,
     VideoUpscale,
     MultiImageToImage,
