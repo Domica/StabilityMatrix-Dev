@@ -320,28 +320,15 @@ public partial class ModelCardViewModel(
                     SelectedVae = fluxVae;
             }
 
-            // Auto-select Qwen3.5 as CLIP 1 for MOSS-Image if available and not already selected
+            // Always switch to the official Qwen3.5 safetensors encoder for MOSS-Image
+            // when the current one is not a Qwen3.5. A previously selected encoder
+            // (e.g. Qwen3-VL from Krea 2, hidden size 2560) has the wrong hidden size
+            // and crashes the MOSS text_embedder projection which expects 4096.
             // Prefer the official MOSS safetensors TE; a generic Qwen3.5 GGUF is not a
             // valid MOSS encoder and yields unprompted collage images.
-            if (SelectedClip1 == null || SelectedClip1.IsNone)
+            if (SelectedClip1 is null or { IsNone: true } || !IsQwen35Clip(SelectedClip1))
             {
-                var mossQwenClips = ClientManager
-                    .ClipModels.Where(c =>
-                        (
-                            c.RelativePath.Contains("qwen", StringComparison.OrdinalIgnoreCase)
-                            || c.RelativePath.Contains("Qwen", StringComparison.Ordinal)
-                        ) && c.RelativePath.Contains("3.5", StringComparison.Ordinal)
-                    )
-                    .ToList();
-
-                var qwenClip =
-                    mossQwenClips.FirstOrDefault(c =>
-                        !c.RelativePath.EndsWith(".gguf", StringComparison.OrdinalIgnoreCase)
-                    )
-                    ?? mossQwenClips.FirstOrDefault()
-                    ?? ClientManager.ClipModels.FirstOrDefault(c =>
-                        c.RelativePath.Contains("qwen", StringComparison.OrdinalIgnoreCase)
-                    );
+                var qwenClip = GetMossQwen35Clip();
                 if (qwenClip != null)
                     SelectedClip1 = qwenClip;
             }
@@ -407,6 +394,52 @@ public partial class ModelCardViewModel(
 
             if (kreaVae != null)
                 SelectedVae = kreaVae;
+        }
+
+        // Auto-detect MOSS-Image and switch to the UNET loader. MOSS-Image is a
+        // diffusion model + Qwen3.5 text encoder + Flux 2 VAE setup, not a regular
+        // checkpoint, so it has to be reachable from the main model list too.
+        var isMossImage =
+            SelectedModel?.Local?.IsMossImageArchitecture == true
+            || SelectedModel?.RelativePath.IsMossImageModel() == true;
+
+        if (SelectedModel?.Local?.SharedFolderType is SharedFolderType.DiffusionModels && isMossImage)
+        {
+            SelectedModelLoader = ModelLoader.Unet;
+            SelectedUnetModel = SelectedModel;
+            SelectedModel = null;
+
+            if (!IsVaeSelectionEnabled)
+                IsVaeSelectionEnabled = true;
+
+            if (!IsClipModelSelectionEnabled)
+                IsClipModelSelectionEnabled = true;
+
+            // MOSS-Image uses the Qwen3.5 encoder through a single CLIPLoader.
+            SelectedClipType = "moss_image";
+
+            // Always switch to the official Qwen3.5 safetensors encoder when one
+            // exists. A previously selected encoder (e.g. Qwen3-VL from Krea 2,
+            // hidden size 2560) has the wrong hidden size and crashes the MOSS
+            // text_embedder projection which expects 4096.
+            var mossClip = GetMossQwen35Clip();
+            if (mossClip != null)
+                SelectedClip1 = mossClip;
+
+            // MOSS-Image uses the Flux 2 VAE.
+            var mossVae =
+                ClientManager.VaeModels.FirstOrDefault(v =>
+                    v.RelativePath.Contains("flux2-vae", StringComparison.OrdinalIgnoreCase)
+                )
+                ?? ClientManager.VaeModels.FirstOrDefault(v =>
+                    v.RelativePath.Contains("ae.safetensors", StringComparison.OrdinalIgnoreCase)
+                )
+                ?? ClientManager.VaeModels.FirstOrDefault(v =>
+                    v.RelativePath.Contains("flux", StringComparison.OrdinalIgnoreCase)
+                );
+
+            if (mossVae != null)
+                SelectedVae = mossVae;
         }
 
         if (SelectedModelLoader is ModelLoader.Default or ModelLoader.Nf4)
@@ -708,6 +741,39 @@ public partial class ModelCardViewModel(
 
         return rv5;
     }
+
+    /// <summary>
+    /// Picks the best Qwen3.5 text encoder for MOSS-Image. The official safetensors
+    /// TE is preferred; a GGUF is only a last resort because a generic Qwen3.5 GGUF
+    /// is not a valid MOSS encoder and yields unprompted collage images.
+    /// </summary>
+    private HybridModelFile? GetMossQwen35Clip()
+    {
+        var mossQwenClips = ClientManager
+            .ClipModels.Where(c =>
+                c.RelativePath.Contains("qwen", StringComparison.OrdinalIgnoreCase)
+                && c.RelativePath.Contains("3.5", StringComparison.Ordinal)
+            )
+            .ToList();
+
+        return mossQwenClips.FirstOrDefault(c =>
+                !c.RelativePath.EndsWith(".gguf", StringComparison.OrdinalIgnoreCase)
+            )
+            ?? mossQwenClips.FirstOrDefault()
+            ?? ClientManager.ClipModels.FirstOrDefault(c =>
+                c.RelativePath.Contains("qwen", StringComparison.OrdinalIgnoreCase)
+            );
+    }
+
+    /// <summary>
+    /// True when the given clip is a Qwen3.5 encoder (MOSS-Image requires Qwen3.5,
+    /// hidden size 4096 - e.g. Qwen3-VL 4B with hidden size 2560 crashes the
+    /// text_embedder projection).
+    /// </summary>
+    private static bool IsQwen35Clip(HybridModelFile? clip) =>
+        clip is { IsNone: false }
+        && clip.RelativePath.Contains("qwen", StringComparison.OrdinalIgnoreCase)
+        && clip.RelativePath.Contains("3.5", StringComparison.Ordinal);
 
     private void SetupStandaloneModelLoader(ModuleApplyStepEventArgs e)
     {

@@ -52,6 +52,16 @@ public partial class UnetModelCardViewModel(IInferenceClientManager clientManage
 
     public bool IsMossClip => SelectedClipType == "moss_image";
 
+    /// <summary>
+    /// True when the given clip is a Qwen3.5 encoder (MOSS-Image requires Qwen3.5,
+    /// hidden size 4096 - e.g. Qwen3-VL 4B with hidden size 2560 crashes the
+    /// text_embedder projection).
+    /// </summary>
+    private static bool IsQwen35Clip(HybridModelFile? clip) =>
+        clip is { IsNone: false }
+        && clip.RelativePath.Contains("qwen", StringComparison.OrdinalIgnoreCase)
+        && clip.RelativePath.Contains("3.5", StringComparison.Ordinal);
+
     public IInferenceClientManager ClientManager { get; } = clientManager;
 
     public async Task<bool> ValidateModel()
@@ -88,20 +98,21 @@ public partial class UnetModelCardViewModel(IInferenceClientManager clientManage
                 SelectedVae = fluxVae;
         }
 
-        // Auto-select Qwen3.5 as CLIP 1 for MOSS-Image if type is moss_image and not already selected
+        // Auto-select Qwen3.5 as CLIP 1 for MOSS-Image when the type is moss_image.
         // IMPORTANT: MOSS-Image requires the official safetensors Qwen3.5 text encoder
         // (e.g. qwen3.5_9b_w4a8_gptq.safetensors / qwen3.5_9b_int8_convrot.safetensors).
         // A generic llama.cpp Qwen3.5 GGUF is NOT a valid MOSS encoder and produces
         // unprompted collage images even when the GGUF loader accepts it, so we prefer
         // the safetensors TE and only fall back to a GGUF if nothing else is present.
-        if (IsMossClip && (SelectedClip1 == null || SelectedClip1.IsNone))
+        // A previously selected non-Qwen3.5 encoder (e.g. Qwen3-VL from Krea 2, hidden
+        // size 2560) is always replaced - it crashes the MOSS text_embedder projection
+        // which expects hidden size 4096.
+        if (IsMossClip && (SelectedClip1 == null || SelectedClip1.IsNone || !IsQwen35Clip(SelectedClip1)))
         {
             var mossQwenClips = ClientManager
                 .ClipModels.Where(c =>
-                    (
-                        c.RelativePath.Contains("qwen", StringComparison.OrdinalIgnoreCase)
-                        || c.RelativePath.Contains("Qwen", StringComparison.Ordinal)
-                    ) && c.RelativePath.Contains("3.5", StringComparison.Ordinal)
+                    c.RelativePath.Contains("qwen", StringComparison.OrdinalIgnoreCase)
+                    && c.RelativePath.Contains("3.5", StringComparison.Ordinal)
                 )
                 .ToList();
 

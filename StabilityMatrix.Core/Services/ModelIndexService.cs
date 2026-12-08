@@ -438,6 +438,7 @@ public partial class ModelIndexService : IModelIndexService
                 {
                     localModel.IsZImageArchitecture = path.IsZImageArchitecture();
                     localModel.IsKrea2Architecture = path.IsKrea2Architecture();
+                    localModel.IsMossImageArchitecture = path.IsMossImageArchitecture();
                 }
 
                 // Try to find a connected model info

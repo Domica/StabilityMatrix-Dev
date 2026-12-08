@@ -361,11 +361,11 @@ public partial class InferenceClientManager : ObservableObject, IInferenceClient
             var remoteModels = modelNames.Select(HybridModelFile.FromRemote);
 
             // Get current local diffusion models that ComfyUI does not expose through
-            // CheckpointLoaderSimple (Z-Image, Flux 2 VAE, Krea 2). Without this,
-            // connecting to ComfyUI replaces the list and the Krea 2 model disappears.
+            // CheckpointLoaderSimple (Z-Image, MOSS-Image, Flux 2 VAE, Krea 2). Without this,
+            // connecting to ComfyUI replaces the list and those models disappear.
             var localDiffusionModels = modelIndexService
                 .FindByModelType(SharedFolderType.DiffusionModels)
-                .Where(m => IsZImageModel(m) || IsFlux2VaeModel(m) || IsKrea2Model(m))
+                .Where(m => IsZImageModel(m) || IsMossImageModel(m) || IsFlux2VaeModel(m) || IsKrea2Model(m))
                 .Select(HybridModelFile.FromLocal);
 
             // Merge remote checkpoints with local diffusion models
@@ -581,6 +581,32 @@ public partial class InferenceClientManager : ObservableObject, IInferenceClient
     }
 
     /// <summary>
+    /// Checks whether a locally indexed model is a MOSS-Image diffusion model.
+    /// <para>
+    /// Uses the architecture flag detected during indexing, falls back to the file name
+    /// heuristic (MOSS fine-tunes are often renamed, e.g. "Jib_Mix_Moss_V2...") and
+    /// finally inspects the safetensors architecture directly.
+    /// </para>
+    /// </summary>
+    private bool IsMossImageModel(LocalModelFile model)
+    {
+        if (model.IsMossImageArchitecture)
+            return true;
+
+        if (model.RelativePath.IsMossImageModel())
+            return true;
+
+        try
+        {
+            return model.GetFullPath(settingsManager.ModelsDirectory).IsMossImageArchitecture();
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
     /// Checks whether a locally indexed model is a Krea 2 (K2) diffusion model.
     /// <para>
     /// Uses the architecture flag detected during indexing, falls back to the file name
@@ -617,7 +643,7 @@ public partial class InferenceClientManager : ObservableObject, IInferenceClient
     /// </summary>
     protected void ResetSharedProperties()
     {
-        // Load local models (SD checkpoints + Z-Image + Flux 2 VAE + Krea 2 diffusion models)
+        // Load local models (SD checkpoints + Z-Image + MOSS-Image + Flux 2 VAE + Krea 2 diffusion models)
         modelsSource.EditDiff(
             modelIndexService
                 .FindByModelType(SharedFolderType.StableDiffusion | SharedFolderType.DiffusionModels)
@@ -625,10 +651,10 @@ public partial class InferenceClientManager : ObservableObject, IInferenceClient
                     // Include all StableDiffusion checkpoints
                     m.SharedFolderType == SharedFolderType.StableDiffusion
                     ||
-                    // For DiffusionModels, include Z-Image, Flux 2 VAE and Krea 2 (filter out Wan models)
+                    // For DiffusionModels, include Z-Image, MOSS-Image, Flux 2 VAE and Krea 2 (filter out Wan models)
                     (
                         m.SharedFolderType == SharedFolderType.DiffusionModels
-                        && (IsZImageModel(m) || IsFlux2VaeModel(m) || IsKrea2Model(m))
+                        && (IsZImageModel(m) || IsMossImageModel(m) || IsFlux2VaeModel(m) || IsKrea2Model(m))
                     )
                 )
                 .Select(HybridModelFile.FromLocal),
