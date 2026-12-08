@@ -437,6 +437,7 @@ public partial class ModelIndexService : IModelIndexService
                 if (sharedFolderType is SharedFolderType.DiffusionModels)
                 {
                     localModel.IsZImageArchitecture = path.IsZImageArchitecture();
+                    localModel.IsKrea2Architecture = path.IsKrea2Architecture();
                 }
 
                 // Try to find a connected model info

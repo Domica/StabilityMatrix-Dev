@@ -73,6 +73,15 @@ public record LocalModelFile
     public bool IsZImageArchitecture { get; set; }
 
     /// <summary>
+    /// True when the model file uses the Krea 2 (K2) architecture.
+    /// <para>
+    /// Detected from the safetensors tensor names instead of the file name, so that
+    /// renamed or fine-tuned Krea 2 files are recognized as well.
+    /// </para>
+    /// </summary>
+    public bool IsKrea2Architecture { get; set; }
+
+    /// <summary>
     /// Optional connected model information.
     /// </summary>
     public ConnectedModelInfo? ConnectedModelInfo { get; set; }

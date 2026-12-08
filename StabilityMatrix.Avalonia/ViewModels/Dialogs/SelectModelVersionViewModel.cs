@@ -389,6 +389,7 @@ public partial class SelectModelVersionViewModel(
                 || baseModelType == CivitBaseModelType.Flux1S.GetStringValue()
                 || baseModelType == CivitBaseModelType.WanVideo.GetStringValue()
                 || baseModelType == CivitBaseModelType.HunyuanVideo.GetStringValue()
+                || baseModelType == CivitBaseModelType.Krea2.GetStringValue()
                 || civitFile?.Metadata.Format == CivitModelFormat.GGUF
             )
         )

@@ -48,7 +48,7 @@ public partial class UnetModelCardViewModel(IInferenceClientManager clientManage
 
     public List<string> WeightDTypes { get; set; } = ["default", "fp8_e4m3fn", "fp8_e5m2"];
 
-    public List<string> ClipTypes { get; set; } = ["flux", "sd3", "HiDream", "moss_image"];
+    public List<string> ClipTypes { get; set; } = ["flux", "sd3", "HiDream", "moss_image", "krea2"];
 
     public bool IsMossClip => SelectedClipType == "moss_image";
 

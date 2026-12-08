@@ -35,6 +35,9 @@ public enum CivitBaseModelType
     [StringValue("Kolors")]
     Kolors,
 
+    [StringValue("Krea 2")]
+    Krea2,
+
     [StringValue("LTXV")]
     Ltxv,
 

@@ -360,14 +360,16 @@ public partial class InferenceClientManager : ObservableObject, IInferenceClient
         {
             var remoteModels = modelNames.Select(HybridModelFile.FromRemote);
 
-            // Get current local Z-Image models
-            var localZImageModels = modelIndexService
+            // Get current local diffusion models that ComfyUI does not expose through
+            // CheckpointLoaderSimple (Z-Image, Flux 2 VAE, Krea 2). Without this,
+            // connecting to ComfyUI replaces the list and the Krea 2 model disappears.
+            var localDiffusionModels = modelIndexService
                 .FindByModelType(SharedFolderType.DiffusionModels)
-                .Where(IsZImageModel)
+                .Where(m => IsZImageModel(m) || IsFlux2VaeModel(m) || IsKrea2Model(m))
                 .Select(HybridModelFile.FromLocal);
 
-            // Merge remote checkpoints with local Z-Image models
-            var allModels = remoteModels.Concat(localZImageModels);
+            // Merge remote checkpoints with local diffusion models
+            var allModels = remoteModels.Concat(localDiffusionModels);
 
             modelsSource.EditDiff(allModels, HybridModelFile.RemoteLocalComparer);
         }
@@ -579,11 +581,43 @@ public partial class InferenceClientManager : ObservableObject, IInferenceClient
     }
 
     /// <summary>
+    /// Checks whether a locally indexed model is a Krea 2 (K2) diffusion model.
+    /// <para>
+    /// Uses the architecture flag detected during indexing, falls back to the file name
+    /// heuristic (Krea 2 fine-tunes are often renamed) and finally inspects the
+    /// safetensors architecture directly. Flux.1 Krea Dev is not matched.
+    /// </para>
+    /// </summary>
+    private bool IsKrea2Model(LocalModelFile model)
+    {
+        if (model.IsKrea2Architecture)
+            return true;
+
+        if (model.RelativePath.IsKrea2Model())
+            return true;
+
+        if (
+            model.ConnectedModelInfo?.BaseModel?.Contains("Krea 2", StringComparison.OrdinalIgnoreCase)
+            == true
+        )
+            return true;
+
+        try
+        {
+            return model.GetFullPath(settingsManager.ModelsDirectory).IsKrea2Architecture();
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
     /// Clears shared properties and sets them to local defaults
     /// </summary>
     protected void ResetSharedProperties()
     {
-        // Load local models (SD checkpoints + Z-Image + Flux 2 VAE diffusion models)
+        // Load local models (SD checkpoints + Z-Image + Flux 2 VAE + Krea 2 diffusion models)
         modelsSource.EditDiff(
             modelIndexService
                 .FindByModelType(SharedFolderType.StableDiffusion | SharedFolderType.DiffusionModels)
@@ -591,10 +625,10 @@ public partial class InferenceClientManager : ObservableObject, IInferenceClient
                     // Include all StableDiffusion checkpoints
                     m.SharedFolderType == SharedFolderType.StableDiffusion
                     ||
-                    // For DiffusionModels, include Z-Image and Flux 2 VAE (filter out Wan models)
+                    // For DiffusionModels, include Z-Image, Flux 2 VAE and Krea 2 (filter out Wan models)
                     (
                         m.SharedFolderType == SharedFolderType.DiffusionModels
-                        && (IsZImageModel(m) || IsFlux2VaeModel(m))
+                        && (IsZImageModel(m) || IsFlux2VaeModel(m) || IsKrea2Model(m))
                     )
                 )
                 .Select(HybridModelFile.FromLocal),

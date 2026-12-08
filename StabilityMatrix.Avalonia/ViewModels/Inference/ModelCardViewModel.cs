@@ -142,7 +142,7 @@ public partial class ModelCardViewModel(
     private double shift = 3.0d;
 
     public List<string> WeightDTypes { get; set; } = ["default", "fp8_e4m3fn", "fp8_e5m2"];
-    public List<string> ClipTypes { get; set; } = ["flux", "sd3", "HiDream", "moss_image"];
+    public List<string> ClipTypes { get; set; } = ["flux", "sd3", "HiDream", "moss_image", "krea2"];
 
     public StackEditableCardViewModel ExtraNetworksStackCardViewModel { get; } =
         new(vmFactory) { Title = Resources.Label_ExtraNetworks, AvailableModules = [typeof(LoraModule)] };
@@ -345,6 +345,68 @@ public partial class ModelCardViewModel(
                 if (qwenClip != null)
                     SelectedClip1 = qwenClip;
             }
+        }
+
+        // Auto-detect Krea 2 (K2) and switch to the UNET loader. Krea 2 is a
+        // diffusion model + Qwen3-VL text encoder + Qwen Image VAE setup, not a
+        // regular checkpoint.
+        var isKrea2 =
+            SelectedModel?.Local?.IsKrea2Architecture == true
+            || SelectedModel?.RelativePath.IsKrea2Model() == true
+            || SelectedModel?.Local?.ConnectedModelInfo?.BaseModel?.Contains(
+                "Krea 2",
+                StringComparison.OrdinalIgnoreCase
+            ) == true;
+
+        if (SelectedModel?.Local?.SharedFolderType is SharedFolderType.DiffusionModels && isKrea2)
+        {
+            SelectedModelLoader = ModelLoader.Unet;
+            SelectedUnetModel = SelectedModel;
+            SelectedModel = null;
+
+            if (!IsVaeSelectionEnabled)
+                IsVaeSelectionEnabled = true;
+
+            if (!IsClipModelSelectionEnabled)
+                IsClipModelSelectionEnabled = true;
+
+            // Krea 2 always uses the dedicated CLIP type; the generic sd3 type
+            // produces conditioning with the wrong dimensions.
+            SelectedClipType = "krea2";
+
+            // Krea 2 needs Qwen3-VL-4B, not the plain Qwen3-4B used by other nodes.
+            // Always switch to a matching encoder when one exists, otherwise a
+            // previously selected Z-Image/MOSS encoder would silently be reused.
+            var kreaClips = ClientManager
+                .ClipModels.Where(c =>
+                {
+                    var name = Path.GetFileName(c.RelativePath);
+                    return name.Contains("qwen3vl", StringComparison.OrdinalIgnoreCase)
+                        || name.Contains("qwen3-vl", StringComparison.OrdinalIgnoreCase)
+                        || name.Contains("qwen3_vl", StringComparison.OrdinalIgnoreCase);
+                })
+                .ToList();
+
+            var qwenClip =
+                kreaClips.FirstOrDefault(c =>
+                    !c.RelativePath.EndsWith(".gguf", StringComparison.OrdinalIgnoreCase)
+                ) ?? kreaClips.FirstOrDefault();
+
+            if (qwenClip != null)
+                SelectedClip1 = qwenClip;
+
+            // Krea 2 uses the Qwen Image VAE.
+            var kreaVae =
+                ClientManager.VaeModels.FirstOrDefault(v =>
+                    v.RelativePath.Contains("qwen_image_vae", StringComparison.OrdinalIgnoreCase)
+                )
+                ?? ClientManager.VaeModels.FirstOrDefault(v =>
+                    v.RelativePath.Contains("qwen", StringComparison.OrdinalIgnoreCase)
+                    && v.RelativePath.Contains("vae", StringComparison.OrdinalIgnoreCase)
+                );
+
+            if (kreaVae != null)
+                SelectedVae = kreaVae;
         }
 
         if (SelectedModelLoader is ModelLoader.Default or ModelLoader.Nf4)
@@ -761,6 +823,15 @@ public partial class ModelCardViewModel(
             {
                 throw new ValidationException("No Clip1 Selected");
             }
+        }
+        else if (SelectedClipType == "krea2")
+        {
+            if (SelectedClip1 is not { IsNone: false })
+            {
+                throw new ValidationException("Krea 2 requires a Qwen3-VL text encoder");
+            }
+
+            SetupClipLoadersGGUF(e);
         }
         else
         {

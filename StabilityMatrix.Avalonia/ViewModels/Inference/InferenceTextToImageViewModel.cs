@@ -146,6 +146,25 @@ public class InferenceTextToImageViewModel : InferenceGenerationViewModelBase, I
                     }
                 })
         );
+
+        // Krea 2 Turbo is distilled for 8 steps at CFG 1 with Euler/Simple.
+        // Apply the official defaults once when the model switches to the krea2
+        // CLIP type; the user can still adjust them afterwards.
+        AddDisposable(
+            ModelCardViewModel
+                .WhenPropertyChanged(x => x.SelectedClipType)
+                .ObserveOn(SynchronizationContext.Current)
+                .Subscribe(e =>
+                {
+                    if (!string.Equals(e.Value, "krea2", StringComparison.OrdinalIgnoreCase))
+                        return;
+
+                    SamplerCardViewModel.Steps = 8;
+                    SamplerCardViewModel.CfgScale = 1;
+                    SamplerCardViewModel.SelectedSampler = ComfySampler.Euler;
+                    SamplerCardViewModel.SelectedScheduler = ComfyScheduler.Simple;
+                })
+        );
     }
 
     /// <inheritdoc />
@@ -173,8 +192,11 @@ public class InferenceTextToImageViewModel : InferenceGenerationViewModelBase, I
         // MOSS-Image uses the FLUX.2 latent format, not SD3.
         // ComfyUI's official MOSS-Image templates feed Empty Flux 2 Latent to the sampler.
         var isMossImage = ModelCardViewModel.SelectedClipType == "moss_image";
+        // Krea 2 uses the standard EmptyLatentImage, not the SD3/Flux2 latent.
+        var isKrea2 = ModelCardViewModel.SelectedClipType == "krea2";
         var useSd3Latent =
             !isMossImage
+            && !isKrea2
             && (
                 SamplerCardViewModel.ModulesCardViewModel.IsModuleEnabled<FluxGuidanceModule>()
                 || isUnetLoader
