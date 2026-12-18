@@ -6,6 +6,8 @@ public class VAENodeConnection : NodeConnectionBase;
 
 public class ImageNodeConnection : NodeConnectionBase;
 
+public class AudioNodeConnection : NodeConnectionBase;
+
 public class ImageMaskConnection : NodeConnectionBase;
 
 public class UpscaleModelNodeConnection : NodeConnectionBase;
@@ -45,3 +47,13 @@ public class IntNodeConnection : NodeConnectionBase;
 public class Sam2ModelNodeConnection : NodeConnectionBase;
 
 public class Sam2InferenceStateNodeConnection : NodeConnectionBase;
+
+/// <summary>
+/// ReActor FACE_MODEL connection
+/// </summary>
+public class FaceModelNodeConnection : NodeConnectionBase;
+
+/// <summary>
+/// ReActor OPTIONS connection (face order / gender filter settings)
+/// </summary>
+public class ReActorOptionsNodeConnection : NodeConnectionBase;

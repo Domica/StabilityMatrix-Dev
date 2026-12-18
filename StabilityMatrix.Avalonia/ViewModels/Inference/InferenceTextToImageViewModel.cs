@@ -102,6 +102,7 @@ public class InferenceTextToImageViewModel : InferenceGenerationViewModelBase, I
             {
                 typeof(CfzCudnnToggleModule),
                 typeof(FaceDetailerModule),
+                typeof(ReActorModule),
                 typeof(HiresFixModule),
                 typeof(SaveImageModule),
                 typeof(UpscalerModule),

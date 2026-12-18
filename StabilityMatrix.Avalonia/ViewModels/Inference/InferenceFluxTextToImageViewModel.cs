@@ -95,6 +95,7 @@ public class InferenceFluxTextToImageViewModel : InferenceGenerationViewModelBas
             {
                 typeof(CfzCudnnToggleModule),
                 typeof(FaceDetailerModule),
+                typeof(ReActorModule),
                 typeof(FluxHiresFixModule),
                 typeof(SaveImageModule),
                 typeof(UpscalerModule),

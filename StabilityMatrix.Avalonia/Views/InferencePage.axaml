@@ -112,8 +112,8 @@
                 </ui:CommandBarButton>
                 <ui:CommandBarButton
                     Click="AddTabMenu_WanVideoInpaint_OnClick"
-                    Label="Wan Video Inpaint"
-                    ToolTip.Tip="Wan 2.1 VACE Video Inpaint">
+                    Label="Video Inpaint Legacy"
+                    ToolTip.Tip="Wan 2.1 VACE Video Inpaint (legacy)">
                     <ui:CommandBarButton.IconSource>
                         <fluentIcons:SymbolIconSource FontSize="10" Symbol="Edit" />
                     </ui:CommandBarButton.IconSource>
@@ -127,9 +127,27 @@
                     </ui:CommandBarButton.IconSource>
                 </ui:CommandBarButton>
                 <ui:CommandBarButton
+                    Click="AddTabMenu_OnClick"
+                    Label="Face Swap - ReActor"
+                    Tag="{x:Static inference:InferenceProjectType.WanVideoTest2}"
+                    ToolTip.Tip="Face Swap - ReActor: swap one person on the original video frames with smart identity lock, native FPS and audio">
+                    <ui:CommandBarButton.IconSource>
+                        <fluentIcons:SymbolIconSource FontSize="10" Symbol="Person" />
+                    </ui:CommandBarButton.IconSource>
+                </ui:CommandBarButton>
+                <ui:CommandBarButton
+                    Click="AddTabMenu_OnClick"
+                    Label="Video Dialog Fix"
+                    Tag="{x:Static inference:InferenceProjectType.VideoDialogFix}"
+                    ToolTip.Tip="Replace spoken dialogue from an uploaded audio file and re-sync only the mouth; the video is not regenerated">
+                    <ui:CommandBarButton.IconSource>
+                        <controls:FASymbolIconSource FontSize="10" Symbol="fa-solid fa-microphone" />
+                    </ui:CommandBarButton.IconSource>
+                </ui:CommandBarButton>
+                <ui:CommandBarButton
                     Click="AddTabMenu_WanVideoTest_OnClick"
-                    Label="WAN VIDEO TEST"
-                    ToolTip.Tip="WAN VIDEO TEST - subflow masked region processing with progress and debug logs">
+                    Label="Video Swap Legacy"
+                    ToolTip.Tip="Video Swap Legacy - Wan masked-region regeneration with progress and debug logs">
                     <ui:CommandBarButton.IconSource>
                         <fluentIcons:SymbolIconSource FontSize="10" Symbol="Video" />
                     </ui:CommandBarButton.IconSource>

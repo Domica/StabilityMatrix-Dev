@@ -241,6 +241,33 @@ public class ComfyNodeBuilder
         };
     }
 
+    /// <summary>
+    /// Crops every frame in an IMAGE batch to the given rectangle. Used to restrict
+    /// ReActor face detection to one part of the frame so background people are not swapped.
+    /// </summary>
+    public static NamedComfyNode<ImageNodeConnection> ImageCrop(
+        string name,
+        ImageNodeConnection image,
+        int width,
+        int height,
+        int x,
+        int y
+    )
+    {
+        return new NamedComfyNode<ImageNodeConnection>(name)
+        {
+            ClassType = "ImageCrop",
+            Inputs = new Dictionary<string, object?>
+            {
+                ["image"] = image.Data,
+                ["width"] = width,
+                ["height"] = height,
+                ["x"] = x,
+                ["y"] = y,
+            },
+        };
+    }
+
     public static NamedComfyNode<ImageNodeConnection> ImageScale(
         string name,
         ImageNodeConnection image,
@@ -1103,6 +1130,214 @@ public class ComfyNodeBuilder
         public SegmDetectorNodeConnection? SegmDetectorOpt { get; set; }
         public bool TiledEncode { get; init; }
         public bool TiledDecode { get; init; }
+    }
+
+    /// <summary>
+    /// ReActor face swap node (Gourieff/ComfyUI-ReActor).
+    /// Output 0 is the swapped image, output 2 is the original image.
+    /// </summary>
+    [TypedNodeOptions(
+        Name = "ReActorFaceSwap",
+        RequiredExtensions = ["https://github.com/Gourieff/ComfyUI-ReActor"]
+    )]
+    public record ReActorFaceSwap
+        : ComfyTypedNodeBase<ImageNodeConnection, FaceModelNodeConnection, ImageNodeConnection>
+    {
+        public required bool Enabled { get; init; } = true;
+        public required ImageNodeConnection InputImage { get; init; }
+
+        /// <summary>
+        /// Name of the inswapper model file in models/insightface, e.g. inswapper_128.onnx
+        /// </summary>
+        public required string SwapModel { get; init; } = "inswapper_128.onnx";
+
+        /// <summary>
+        /// options: retinaface_resnet50, retinaface_mobile0.25, YOLOv5l, YOLOv5n
+        /// </summary>
+        public required string Facedetection { get; init; } = "retinaface_resnet50";
+
+        /// <summary>
+        /// Face restore model file name in models/facerestore_models, or "none"
+        /// </summary>
+        public required string FaceRestoreModel { get; init; } = "none";
+
+        [Range(0.1d, 1.0d)]
+        public required double FaceRestoreVisibility { get; init; } = 1.0d;
+
+        [Range(0.0d, 1.0d)]
+        public required double CodeformerWeight { get; init; } = 0.5d;
+
+        /// <summary>
+        /// options: no, female, male
+        /// </summary>
+        public required string DetectGenderInput { get; init; } = "no";
+
+        /// <summary>
+        /// options: no, female, male
+        /// </summary>
+        public required string DetectGenderSource { get; init; } = "no";
+
+        /// <summary>
+        /// Comma separated face indices in the input (target) image, e.g. "0,1"
+        /// </summary>
+        public required string InputFacesIndex { get; init; } = "0";
+
+        /// <summary>
+        /// Comma separated face indices in the source image, e.g. "0"
+        /// </summary>
+        public required string SourceFacesIndex { get; init; } = "0";
+
+        public required int ConsoleLogLevel { get; init; } = 1;
+
+        /// <summary>
+        /// Optional source (donor) face image. When omitted a previously built face model
+        /// can be supplied via FaceModelOpt instead.
+        /// </summary>
+        public ImageNodeConnection? SourceImage { get; init; }
+
+        public FaceModelNodeConnection? FaceModelOpt { get; init; }
+    }
+
+    /// <summary>
+    /// ReActor options node. Controls how faces are ordered before an index is picked and
+    /// optionally filters by detected gender, so a given person stays the target across frames.
+    /// </summary>
+    [TypedNodeOptions(
+        Name = "ReActorOptions",
+        RequiredExtensions = ["https://github.com/Gourieff/ComfyUI-ReActor"]
+    )]
+    public record ReActorOptions : ComfyTypedNodeBase<ReActorOptionsNodeConnection>
+    {
+        /// <summary>left-right, right-left, top-bottom, bottom-top, small-large, large-small</summary>
+        public string InputFacesOrder { get; init; } = "large-small";
+        public string InputFacesIndex { get; init; } = "0";
+
+        /// <summary>no, female, male</summary>
+        public string DetectGenderInput { get; init; } = "no";
+
+        /// <summary>left-right, right-left, top-bottom, bottom-top, small-large, large-small</summary>
+        public string SourceFacesOrder { get; init; } = "large-small";
+        public string SourceFacesIndex { get; init; } = "0";
+
+        /// <summary>no, female, male</summary>
+        public string DetectGenderSource { get; init; } = "no";
+        public int ConsoleLogLevel { get; init; } = 1;
+        public bool RestoreSwappedOnly { get; init; } = true;
+    }
+
+    /// <summary>
+    /// ReActor face swap node with OPTIONS input (ReActorFaceSwapOpt in ComfyUI).
+    /// Same core swap as ReActorFaceSwap but honours a ReActorOptions connection for
+    /// stable face selection. Outputs (SWAPPED_IMAGE, FACE_MODEL, ORIGINAL_IMAGE).
+    /// </summary>
+    [TypedNodeOptions(
+        Name = "ReActorFaceSwapOpt",
+        RequiredExtensions = ["https://github.com/Gourieff/ComfyUI-ReActor"]
+    )]
+    public record ReActorFaceSwapOpt
+        : ComfyTypedNodeBase<ImageNodeConnection, FaceModelNodeConnection, ImageNodeConnection>
+    {
+        public required bool Enabled { get; init; } = true;
+        public required ImageNodeConnection InputImage { get; init; }
+        public required string SwapModel { get; init; } = "inswapper_128.onnx";
+        public required string Facedetection { get; init; } = "retinaface_resnet50";
+        public required string FaceRestoreModel { get; init; } = "none";
+
+        [Range(0.1d, 1.0d)]
+        public required double FaceRestoreVisibility { get; init; } = 1.0d;
+
+        [Range(0.0d, 1.0d)]
+        public required double CodeformerWeight { get; init; } = 0.5d;
+
+        public ImageNodeConnection? SourceImage { get; init; }
+        public FaceModelNodeConnection? FaceModelOpt { get; init; }
+        public ReActorOptionsNodeConnection? Options { get; init; }
+    }
+
+    /// <summary>
+    /// ReActor node that follows one identity across an IMAGE batch instead of
+    /// applying a fixed face index to every frame. Outputs (SWAPPED_IMAGE, TRACK_INFO).
+    /// </summary>
+    [TypedNodeOptions(
+        Name = "ReActorSmartVideoSwap",
+        RequiredExtensions = ["https://github.com/Gourieff/ComfyUI-ReActor"]
+    )]
+    public record ReActorSmartVideoSwap : ComfyTypedNodeBase<ImageNodeConnection, StringNodeConnection>
+    {
+        public required bool Enabled { get; init; } = true;
+        public required ImageNodeConnection InputImage { get; init; }
+        public required ImageNodeConnection SourceImage { get; init; }
+
+        public required string SwapModel { get; init; } = "inswapper_128.onnx";
+        public required string Facedetection { get; init; } = "retinaface_resnet50";
+        public required string FaceRestoreModel { get; init; } = "none";
+
+        [Range(0.1d, 1.0d)]
+        public required double FaceRestoreVisibility { get; init; } = 1.0d;
+
+        [Range(0.0d, 1.0d)]
+        public required double CodeformerWeight { get; init; } = 0.5d;
+
+        public string DetectGenderInput { get; init; } = "no";
+        public string DetectGenderSource { get; init; } = "no";
+        public string SourceFacesIndex { get; init; } = "0";
+        public string SourceFacesOrder { get; init; } = "large-small";
+
+        /// <summary>Sort order used both for the initial lock and for ReActor indices.</summary>
+        public string InputFacesOrder { get; init; } = "left-right";
+        public string InputFacesIndex { get; init; } = "0";
+
+        [Range(0.0d, 1.0d)]
+        public double SimilarityThreshold { get; init; } = 0.22d;
+        public int ConsoleLogLevel { get; init; } = 1;
+
+        /// <summary>Optional image of the person to follow. Without it the first usable frame is used.</summary>
+        public ImageNodeConnection? TargetImage { get; init; }
+    }
+
+    /// <summary>
+    /// ReActor node that copies the donor hairstyle onto already swapped frames.
+    /// inswapper only replaces the aligned face patch, so hair is untouched; this
+    /// pass warps donor and frame into the same canonical face space, pastes the
+    /// donor hair mask there and warps the result back, which keeps the hair
+    /// locked to head rotation. Outputs (IMAGE, HAIR_INFO).
+    /// </summary>
+    [TypedNodeOptions(
+        Name = "ReActorHairTransfer",
+        RequiredExtensions = ["https://github.com/Gourieff/ComfyUI-ReActor"]
+    )]
+    public record ReActorHairTransfer : ComfyTypedNodeBase<ImageNodeConnection, StringNodeConnection>
+    {
+        public required ImageNodeConnection InputImage { get; init; }
+        public required ImageNodeConnection SourceImage { get; init; }
+
+        [Range(0.0d, 1.0d)]
+        public double HairStrength { get; init; } = 0.85d;
+
+        [Range(0, 48)]
+        public int HairExpand { get; init; } = 8;
+
+        /// <summary>
+        /// Frames whose 5-point keypoints no longer fit a similarity above this
+        /// error (in canvas px) are left untouched - that is what happens once the
+        /// head turns enough for the hair to land off the skull.
+        /// </summary>
+        [Range(4, 80)]
+        public int MaxFitError { get; init; } = 18;
+
+        /// <summary>How far the donor hair is pulled toward the target lighting (0 = raw donor).</summary>
+        [Range(0.0d, 1.0d)]
+        public double ColorMatch { get; init; } = 0.4d;
+
+        /// <summary>When true the whole clip is skipped if donor and target hair already match.</summary>
+        public bool AutoSkip { get; init; } = true;
+
+        [Range(0.0d, 1.0d)]
+        public double SkipThreshold { get; init; } = 0.72d;
+
+        public string InputFacesOrder { get; init; } = "left-right";
+        public string InputFacesIndex { get; init; } = "0";
+        public int ConsoleLogLevel { get; init; } = 1;
     }
 
     /// <summary>

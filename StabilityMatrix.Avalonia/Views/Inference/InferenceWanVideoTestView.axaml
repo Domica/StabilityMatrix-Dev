@@ -489,7 +489,7 @@
                                                     IsVisible="{Binding !GenerateImageCommand.CanBeCanceled}"
                                                     ToolTip.Tip="{Binding $self.HotKey}">
                                                     <Panel>
-                                                        <TextBlock IsVisible="{Binding #GenerateButton.IsEnabled}" Text="Run WAN VIDEO TEST" />
+                                                        <TextBlock IsVisible="{Binding #GenerateButton.IsEnabled}" Text="Run Video Swap Legacy" />
                                                         <controls:ProgressRing IsIndeterminate="True" IsVisible="{Binding !#GenerateButton.IsEnabled}" />
                                                     </Panel>
                                                 </Button>

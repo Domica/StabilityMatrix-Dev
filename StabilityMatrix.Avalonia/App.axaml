@@ -84,6 +84,7 @@
         <StyleInclude Source="Controls/Inference/UpscalerCard.axaml" />
         <StyleInclude Source="Controls/Inference/ModelCard.axaml" />
         <StyleInclude Source="Controls/Inference/FaceDetailerCard.axaml" />
+        <StyleInclude Source="Controls/Inference/ReActorCard.axaml" />
         <StyleInclude Source="Controls/Inference/BatchSizeCard.axaml" />
         <StyleInclude Source="Controls/Inference/SelectImageCard.axaml" />
         <StyleInclude Source="Controls/Inference/SharpenCard.axaml" />

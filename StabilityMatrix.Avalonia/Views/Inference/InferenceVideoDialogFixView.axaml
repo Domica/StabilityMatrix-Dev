@@ -1,0 +1,254 @@
+﻿<controls:UserControlBase
+    x:Class="StabilityMatrix.Avalonia.Views.Inference.InferenceVideoDialogFixView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="clr-namespace:StabilityMatrix.Avalonia.Controls"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:inference="clr-namespace:StabilityMatrix.Avalonia.ViewModels.Inference"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:modelsInference="clr-namespace:StabilityMatrix.Avalonia.Models.Inference"
+    d:DesignHeight="720"
+    d:DesignWidth="1100"
+    x:CompileBindings="False"
+    x:DataType="inference:InferenceVideoDialogFixViewModel"
+    mc:Ignorable="d">
+
+    <Grid Margin="8" ColumnDefinitions="340,12,*">
+        <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto">
+            <StackPanel Spacing="10">
+                <TextBlock
+                    FontSize="18"
+                    FontWeight="SemiBold"
+                    Text="Video Dialog Fix" />
+
+                <TextBlock
+                    Opacity="0.75"
+                    Text="Replace the spoken dialogue using a recorded audio file. The original video frames are kept; only the mouth region is re-drawn, so the face identity, eyes and background stay unchanged."
+                    TextWrapping="Wrap" />
+
+                <StackPanel Spacing="4">
+                    <TextBlock FontWeight="SemiBold" Text="Driving video" />
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock
+                            Grid.Column="0"
+                            VerticalAlignment="Center"
+                            Text="{Binding VideoInputPath, FallbackValue='No video selected'}"
+                            TextWrapping="Wrap" />
+                        <Button
+                            Grid.Column="1"
+                            Margin="6,0,0,0"
+                            Command="{Binding BrowseVideoCommand}"
+                            Content="Select..." />
+                    </Grid>
+                </StackPanel>
+
+                <StackPanel Spacing="4">
+                    <TextBlock FontWeight="SemiBold" Text="New dialogue audio" />
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock
+                            Grid.Column="0"
+                            VerticalAlignment="Center"
+                            Text="{Binding AudioInputPath, FallbackValue='No audio selected'}"
+                            TextWrapping="Wrap" />
+                        <Button
+                            Grid.Column="1"
+                            Margin="6,0,0,0"
+                            Command="{Binding BrowseAudioCommand}"
+                            Content="Select..." />
+                    </Grid>
+                    <TextBlock
+                        FontSize="11"
+                        Opacity="0.7"
+                        Text="WAV is safest. MP3/FLAC/OGG work; M4A/AAC are converted by ComfyUI's audio loader. No transcript or text is needed - Wav2Lip reads the sound itself."
+                        TextWrapping="Wrap" />
+                </StackPanel>
+
+                <StackPanel Spacing="4">
+                    <TextBlock FontWeight="SemiBold" Text="Frames" />
+                    <TextBox Text="{Binding SamplerCardViewModel.Length}" />
+                    <TextBlock
+                        FontSize="11"
+                        Opacity="0.7"
+                        Text="Use the full clip length so the new audio stays in sync." />
+                </StackPanel>
+
+                <StackPanel Spacing="4">
+                    <TextBlock FontWeight="SemiBold" Text="Speakers" />
+                    <NumericUpDown
+                        Increment="1"
+                        Maximum="5"
+                        Minimum="1"
+                        Value="{Binding SpeakerCount}" />
+                    <TextBlock
+                        FontSize="11"
+                        Opacity="0.7"
+                        Text="One WAV from Voice Studio is split by the time ranges below. Each speaker needs a crop of their face."
+                        TextWrapping="Wrap" />
+                </StackPanel>
+
+                <ItemsControl ItemsSource="{Binding Speakers}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border
+                                Margin="0,0,0,8"
+                                Padding="8"
+                                BorderBrush="{DynamicResource DividerStrokeColorDefaultBrush}"
+                                BorderThickness="1"
+                                CornerRadius="8">
+                                <StackPanel Spacing="6">
+                                    <TextBlock FontWeight="SemiBold" Text="{Binding Number, StringFormat='Speaker {0}'}" />
+                                    <TextBlock
+                                        FontSize="11"
+                                        Opacity="0.7"
+                                        Text="Reference face 1 (front). Identity lock uses this to decide which face to animate."
+                                        TextWrapping="Wrap" />
+                                    <controls:SelectImageCard DataContext="{Binding TargetImage}" />
+                                    <TextBlock
+                                        FontSize="11"
+                                        Opacity="0.7"
+                                        Text="Reference face 2 (profile, optional). Add it when the speaker turns their head, so those frames are still recognised."
+                                        TextWrapping="Wrap" />
+                                    <controls:SelectImageCard DataContext="{Binding TargetImageProfile}" />
+                                    <TextBlock
+                                        FontSize="11"
+                                        Opacity="0.7"
+                                        Text="Time ranges where this person speaks (seconds):" />
+                                    <ItemsControl ItemsSource="{Binding Segments}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid Margin="0,2" ColumnDefinitions="Auto,*,Auto,*,Auto">
+                                                    <TextBlock
+                                                        Grid.Column="0"
+                                                        Margin="0,0,4,0"
+                                                        VerticalAlignment="Center"
+                                                        Text="from" />
+                                                    <NumericUpDown
+                                                        Grid.Column="1"
+                                                        Increment="0.1"
+                                                        Minimum="0"
+                                                        Value="{Binding Start}" />
+                                                    <TextBlock
+                                                        Grid.Column="2"
+                                                        Margin="4,0"
+                                                        VerticalAlignment="Center"
+                                                        Text="to" />
+                                                    <NumericUpDown
+                                                        Grid.Column="3"
+                                                        Increment="0.1"
+                                                        Minimum="0"
+                                                        Value="{Binding End}" />
+                                                    <Button
+                                                        Grid.Column="4"
+                                                        Margin="4,0,0,0"
+                                                        Padding="6,2"
+                                                        Command="{Binding DataContext.RemoveSegmentCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                        CommandParameter="{Binding}"
+                                                        Content="x" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <Button
+                                        Padding="8,3"
+                                        HorizontalAlignment="Left"
+                                        Command="{Binding DataContext.AddSegmentCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                        CommandParameter="{Binding}"
+                                        Content="+ Add time range" />
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <StackPanel Spacing="4">
+                    <TextBlock FontWeight="SemiBold" Text="Identity lock sensitivity" />
+                    <Slider
+                        Maximum="0.9"
+                        Minimum="0.2"
+                        Value="{Binding IdentitySimilarityThreshold}" />
+                    <TextBlock
+                        FontSize="11"
+                        Opacity="0.7"
+                        Text="Lower follows the face more loosely; higher is stricter. Default 0.40." />
+                </StackPanel>
+
+                <StackPanel Spacing="4">
+                    <TextBlock FontWeight="SemiBold" Text="Mouth region" />
+                    <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto">
+                        <TextBlock
+                            Grid.Row="0"
+                            Grid.Column="0"
+                            VerticalAlignment="Center"
+                            Text="Width" />
+                        <Slider
+                            Grid.Row="0"
+                            Grid.Column="1"
+                            Maximum="1.0"
+                            Minimum="0.3"
+                            Value="{Binding MouthWidth}" />
+                        <TextBlock
+                            Grid.Row="1"
+                            Grid.Column="0"
+                            VerticalAlignment="Center"
+                            Text="Height" />
+                        <Slider
+                            Grid.Row="1"
+                            Grid.Column="1"
+                            Maximum="0.75"
+                            Minimum="0.15"
+                            Value="{Binding MouthHeight}" />
+                        <TextBlock
+                            Grid.Row="2"
+                            Grid.Column="0"
+                            VerticalAlignment="Center"
+                            Text="Feather" />
+                        <Slider
+                            Grid.Row="2"
+                            Grid.Column="1"
+                            Maximum="1"
+                            Minimum="0"
+                            Value="{Binding MouthFeather}" />
+                    </Grid>
+                </StackPanel>
+
+                <CheckBox Content="Mux the new dialogue audio into the exported MP4" IsChecked="{Binding MergeNewAudio}" />
+
+                <StackPanel DataContext="{Binding OutputProgress}" Spacing="4">
+                    <ProgressBar
+                        IsIndeterminate="{Binding IsIndeterminate}"
+                        IsVisible="{Binding IsProgressVisible}"
+                        Maximum="{Binding Maximum}"
+                        Value="{Binding Value}" />
+                    <TextBlock
+                        IsVisible="{Binding IsTextVisible}"
+                        Text="{Binding Text}"
+                        TextAlignment="Center"
+                        TextWrapping="Wrap" />
+                </StackPanel>
+
+                <Button
+                    HorizontalAlignment="Stretch"
+                    Classes="accent"
+                    Command="{Binding GenerateImageCommand}"
+                    CommandParameter="{x:Static modelsInference:GenerateFlags.None}"
+                    Content="Run Video Dialog Fix"
+                    HotKey="Ctrl+Enter" />
+
+                <TextBlock FontWeight="SemiBold" Text="Debug" />
+                <TextBox
+                    Height="140"
+                    AcceptsReturn="True"
+                    IsReadOnly="True"
+                    Text="{Binding DebugLog, FallbackValue='Idle'}"
+                    TextWrapping="Wrap" />
+            </StackPanel>
+        </ScrollViewer>
+
+        <GridSplitter
+            Grid.Column="1"
+            Width="8"
+            HorizontalAlignment="Center" />
+
+        <controls:ImageGalleryCard Grid.Column="2" DataContext="{Binding ImageGalleryCardViewModel}" />
+    </Grid>
+</controls:UserControlBase>

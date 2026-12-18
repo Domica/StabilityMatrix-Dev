@@ -1,0 +1,289 @@
+﻿<controls:UserControlBase
+    x:Class="StabilityMatrix.Avalonia.Views.RemoveObjectPage"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="clr-namespace:StabilityMatrix.Avalonia.Controls"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:vm="clr-namespace:StabilityMatrix.Avalonia.ViewModels"
+    d:DesignHeight="720"
+    d:DesignWidth="1100"
+    x:CompileBindings="False"
+    x:DataType="vm:RemoveObjectPageViewModel"
+    mc:Ignorable="d">
+
+    <Grid Margin="10" ColumnDefinitions="400,12,*">
+        <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto">
+            <StackPanel Spacing="12">
+                <TextBlock
+                    FontSize="19"
+                    FontWeight="SemiBold"
+                    Text="Remove Object / Person" />
+                <TextBlock
+                    Opacity="0.75"
+                    Text="Removes a duplicated person from a static shot. Works on a crop only: BigLama fills the mask, the glass wall is rebuilt row by row from a clean strip, and the result is pasted back with a feathered mask. Original audio is preserved. Keep plate stride at 0 for a static camera (no flicker)."
+                    TextWrapping="Wrap" />
+
+                <StackPanel Spacing="4">
+                    <TextBlock FontWeight="SemiBold" Text="Source video" />
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock
+                            Grid.Column="0"
+                            VerticalAlignment="Center"
+                            Text="{Binding VideoPath, FallbackValue='No video selected'}"
+                            TextWrapping="Wrap" />
+                        <Button
+                            Grid.Column="1"
+                            Margin="6,0,0,0"
+                            Command="{Binding BrowseVideoCommand}"
+                            Content="Select..." />
+                    </Grid>
+                </StackPanel>
+
+                <StackPanel Spacing="4">
+                    <TextBlock FontWeight="SemiBold" Text="Output folder (blank = next to input)" />
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock
+                            Grid.Column="0"
+                            VerticalAlignment="Center"
+                            Text="{Binding OutputDirectory, FallbackValue='Same folder as input'}"
+                            TextWrapping="Wrap" />
+                        <Button
+                            Grid.Column="1"
+                            Margin="6,0,0,0"
+                            Command="{Binding BrowseOutputCommand}"
+                            Content="Select..." />
+                    </Grid>
+                </StackPanel>
+
+                <Border Padding="10" Classes="card">
+                    <StackPanel Spacing="8">
+                        <TextBlock FontWeight="SemiBold" Text="Mask from image" />
+                        <TextBlock
+                            Opacity="0.7"
+                            Text="Load a frame and paint over what to remove with the mask editor button on the card. Or load an already masked image and tick the option below. The removal area must be pure white on black; a normal frame with a white painted silhouette also works."
+                            TextWrapping="Wrap" />
+                        <controls:SelectImageCard MaxHeight="230" DataContext="{Binding MaskImageCard}" />
+                        <CheckBox Content="Loaded image is already a mask" IsChecked="{Binding LoadedImageIsMask}" />
+                        <CheckBox Content="Track with SAM2 and protect the person to keep (recommended)" IsChecked="{Binding RefineDrawnMask}" />
+                        <TextBlock
+                            Opacity="0.7"
+                            Text="SAM2 follows the duplicate per frame and also finds the real person standing beside it. The duplicate is cleared, the real person stays solid in front of the wall."
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+
+                <Border Padding="10" Classes="card">
+                    <StackPanel Spacing="8">
+                        <TextBlock FontWeight="SemiBold" Text="Mask rectangle (pixels in source frame)" />
+                        <Grid ColumnDefinitions="Auto,*,Auto,*" RowDefinitions="Auto,Auto">
+                            <TextBlock
+                                Grid.Row="0"
+                                Grid.Column="0"
+                                VerticalAlignment="Center"
+                                Text="X " />
+                            <TextBox
+                                Grid.Row="0"
+                                Grid.Column="1"
+                                Text="{Binding MaskX}" />
+                            <TextBlock
+                                Grid.Row="0"
+                                Grid.Column="2"
+                                VerticalAlignment="Center"
+                                Text="   Y " />
+                            <TextBox
+                                Grid.Row="0"
+                                Grid.Column="3"
+                                Text="{Binding MaskY}" />
+                            <TextBlock
+                                Grid.Row="1"
+                                Grid.Column="0"
+                                VerticalAlignment="Center"
+                                Text="W " />
+                            <TextBox
+                                Grid.Row="1"
+                                Grid.Column="1"
+                                Text="{Binding MaskWidth}" />
+                            <TextBlock
+                                Grid.Row="1"
+                                Grid.Column="2"
+                                VerticalAlignment="Center"
+                                Text="   H " />
+                            <TextBox
+                                Grid.Row="1"
+                                Grid.Column="3"
+                                Text="{Binding MaskHeight}" />
+                        </Grid>
+                        <Grid ColumnDefinitions="Auto,*">
+                            <TextBlock VerticalAlignment="Center" Text="Dilation " />
+                            <TextBox Grid.Column="1" Text="{Binding MaskDilation}" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <Border Padding="10" Classes="card">
+                    <StackPanel Spacing="8">
+                        <TextBlock FontWeight="SemiBold" Text="Timeline" />
+                        <CheckBox Content="Use seconds (recommended)" IsChecked="{Binding UseSeconds}" />
+                        <CheckBox Content="Keep full video length (edit only the marked range)" IsChecked="{Binding FullVideo}" />
+                        <TextBlock
+                            Opacity="0.7"
+                            Text="On: output the whole clip with audio; only Start–Duration is cleaned. Off: output only the cleaned segment."
+                            TextWrapping="Wrap" />
+                        <Grid ColumnDefinitions="Auto,*">
+                            <TextBlock VerticalAlignment="Center" Text="Start (s) " />
+                            <TextBox Grid.Column="1" Text="{Binding StartSeconds}" />
+                        </Grid>
+                        <Grid ColumnDefinitions="Auto,*">
+                            <TextBlock VerticalAlignment="Center" Text="Duration (s) " />
+                            <TextBox Grid.Column="1" Text="{Binding DurationSeconds}" />
+                        </Grid>
+                        <Button
+                            HorizontalAlignment="Left"
+                            Command="{Binding AutoDetectRangeCommand}"
+                            Content="Detect range from mask (auto on load)" />
+                        <TextBlock
+                            Opacity="0.7"
+                            Text="Start and duration are detected automatically from the loaded mask image: the shot whose frame matches the mask is selected, and the range ends at the next scene cut. You can still change them manually. Untick to enter raw frames below."
+                            TextWrapping="Wrap" />
+                        <Grid ColumnDefinitions="Auto,*">
+                            <TextBlock VerticalAlignment="Center" Text="Start frame " />
+                            <TextBox Grid.Column="1" Text="{Binding StartFrame}" />
+                        </Grid>
+                        <Grid ColumnDefinitions="Auto,*">
+                            <TextBlock VerticalAlignment="Center" Text="Frame count " />
+                            <TextBox Grid.Column="1" Text="{Binding FrameCount}" />
+                        </Grid>
+                        <Grid ColumnDefinitions="Auto,*">
+                            <TextBlock VerticalAlignment="Center" Text="Plate stride " />
+                            <TextBox Grid.Column="1" Text="{Binding PlateStride}" />
+                        </Grid>
+                        <TextBlock
+                            Opacity="0.7"
+                            Text="0 = one plate (best for static shots). Above 0 = rebuild every N frames with crossfade, for a moving camera."
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+
+                <Border Padding="10" Classes="card">
+                    <StackPanel Spacing="8">
+                        <TextBlock FontWeight="SemiBold" Text="Wall cleanup" />
+                        <Grid ColumnDefinitions="Auto,*">
+                            <TextBlock VerticalAlignment="Center" Text="Strip offset " />
+                            <TextBox Grid.Column="1" Text="{Binding CleanStripOffset}" />
+                        </Grid>
+                        <Grid ColumnDefinitions="Auto,*">
+                            <TextBlock VerticalAlignment="Center" Text="Strip width " />
+                            <TextBox Grid.Column="1" Text="{Binding CleanStripWidth}" />
+                        </Grid>
+                        <Grid ColumnDefinitions="Auto,*">
+                            <TextBlock VerticalAlignment="Center" Text="Furniture from Y " />
+                            <TextBox Grid.Column="1" Text="{Binding WallTransitionY}" />
+                        </Grid>
+                        <Grid ColumnDefinitions="Auto,*">
+                            <TextBlock VerticalAlignment="Center" Text="Grain " />
+                            <TextBox Grid.Column="1" Text="{Binding GrainAmount}" />
+                        </Grid>
+                        <Grid ColumnDefinitions="Auto,*">
+                            <TextBlock VerticalAlignment="Center" Text="Wall band gain " />
+                            <TextBox Grid.Column="1" Text="{Binding BandGain}" />
+                        </Grid>
+                        <CheckBox Content="Restore glass band detail (wall shots only)" IsChecked="{Binding BandDetail}" />
+                        <CheckBox Content="Auto-align band to wall guides" IsChecked="{Binding AutoBandSlope}" />
+                        <Grid ColumnDefinitions="Auto,*">
+                            <TextBlock VerticalAlignment="Center" Text="Band slope " />
+                            <TextBox Grid.Column="1" Text="{Binding BandSlope}" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <Border Padding="10" Classes="card">
+                    <StackPanel Spacing="8">
+                        <TextBlock FontWeight="SemiBold" Text="Tracked mask (SAM2)" />
+                        <CheckBox Content="Track the intruder and remove its arms / legs" IsChecked="{Binding UseSam2}" />
+                        <TextBlock
+                            Opacity="0.7"
+                            Text="Uses the rectangle as a prompt, tracks the person, then unions the silhouette with the rectangle. Turn off for a plain rectangle."
+                            TextWrapping="Wrap" />
+                        <TextBlock
+                            Opacity="0.7"
+                            Text="ComfyUI root"
+                            TextWrapping="Wrap" />
+                        <TextBox Text="{Binding ComfyRoot}" />
+                        <TextBlock
+                            Opacity="0.7"
+                            Text="SAM2 checkpoint"
+                            TextWrapping="Wrap" />
+                        <TextBox Text="{Binding Sam2ModelPath}" />
+                        <TextBlock
+                            Opacity="0.7"
+                            Text="SAM2 config YAML"
+                            TextWrapping="Wrap" />
+                        <TextBox Text="{Binding Sam2ConfigPath}" />
+                    </StackPanel>
+                </Border>
+
+                <Border Padding="10" Classes="card">
+                    <StackPanel Spacing="8">
+                        <TextBlock FontWeight="SemiBold" Text="Tools" />
+                        <TextBlock
+                            Opacity="0.7"
+                            Text="Python executable"
+                            TextWrapping="Wrap" />
+                        <TextBox Text="{Binding PythonPath}" />
+                        <TextBlock
+                            Opacity="0.7"
+                            Text="BigLama checkpoint"
+                            TextWrapping="Wrap" />
+                        <TextBox Text="{Binding LamaModelPath}" />
+                        <TextBlock
+                            Opacity="0.7"
+                            Text="ffmpeg executable"
+                            TextWrapping="Wrap" />
+                        <TextBox Text="{Binding FfmpegPath}" />
+                    </StackPanel>
+                </Border>
+
+                <Button
+                    HorizontalAlignment="Stretch"
+                    Classes="accent"
+                    Command="{Binding GenerateCommand}"
+                    Content="Remove object"
+                    IsEnabled="{Binding !IsBusy}" />
+                <TextBlock
+                    Opacity="0.7"
+                    Text="{Binding OutputPath, FallbackValue='No output yet'}"
+                    TextWrapping="Wrap" />
+                <Button
+                    HorizontalAlignment="Stretch"
+                    Command="{Binding OpenOutputCommand}"
+                    Content="Open output folder" />
+            </StackPanel>
+        </ScrollViewer>
+
+        <GridSplitter Grid.Column="1" Width="12" />
+
+        <Grid Grid.Column="2" RowDefinitions="*,Auto">
+            <TextBox
+                Grid.Row="0"
+                Margin="0,0,0,8"
+                HorizontalAlignment="Stretch"
+                VerticalAlignment="Stretch"
+                AcceptsReturn="True"
+                FontFamily="Consolas,Monospace"
+                FontSize="12"
+                IsReadOnly="True"
+                ScrollViewer.VerticalScrollBarVisibility="Auto"
+                Text="{Binding DebugLog}"
+                TextWrapping="Wrap" />
+            <StackPanel
+                Grid.Row="1"
+                HorizontalAlignment="Right"
+                Orientation="Horizontal"
+                Spacing="8">
+                <Button Command="{Binding ClearDebugLogCommand}" Content="Clear Debug Log" />
+                <Button Command="{Binding CopyDebugLogCommand}" Content="Copy to Clipboard" />
+            </StackPanel>
+        </Grid>
+    </Grid>
+</controls:UserControlBase>

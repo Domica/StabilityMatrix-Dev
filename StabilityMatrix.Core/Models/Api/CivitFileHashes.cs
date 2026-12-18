@@ -11,8 +11,14 @@ public record CivitFileHashes
     public string? BLAKE3 { get; set; }
 
     [JsonIgnore]
-    public string ShortSha256 => SHA256?[..8] ?? string.Empty;
+    public string ShortSha256 =>
+        string.IsNullOrEmpty(SHA256) ? string.Empty
+        : SHA256.Length >= 8 ? SHA256[..8]
+        : SHA256;
 
     [JsonIgnore]
-    public string ShortBlake3 => BLAKE3?[..8] ?? string.Empty;
+    public string ShortBlake3 =>
+        string.IsNullOrEmpty(BLAKE3) ? string.Empty
+        : BLAKE3.Length >= 8 ? BLAKE3[..8]
+        : BLAKE3;
 }

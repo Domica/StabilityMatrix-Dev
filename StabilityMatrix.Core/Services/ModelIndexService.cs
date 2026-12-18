@@ -310,7 +310,9 @@ public partial class ModelIndexService : IModelIndexService
 
             if (previewImagePath is not null)
             {
+                // previewImagePath already contains the full path from paths HashSet
                 localModel.PreviewImageRelativePath = Path.GetRelativePath(modelsDir, previewImagePath);
+                localModel.PreviewImageFullPath = previewImagePath;
             }
 
             // Try to find a config file (same name as model file but with .yaml extension)
@@ -495,6 +497,7 @@ public partial class ModelIndexService : IModelIndexService
                 if (previewImagePath is not null)
                 {
                     localModel.PreviewImageRelativePath = Path.GetRelativePath(modelsDir, previewImagePath);
+                    localModel.PreviewImageFullPath = previewImagePath;
                 }
 
                 // Try to find a config file (same name as model file but with .yaml extension)

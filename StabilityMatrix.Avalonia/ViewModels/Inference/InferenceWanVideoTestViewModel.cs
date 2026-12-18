@@ -301,7 +301,7 @@ public partial class InferenceWanVideoTestViewModel : InferenceGenerationViewMod
         }
     }
 
-    private void AppendDebug(string message)
+    protected void AppendDebug(string message)
     {
         var line = $"[{DateTime.Now:HH:mm:ss.fff}] {message}";
         DebugLog = string.IsNullOrWhiteSpace(DebugLog) ? line : DebugLog + "\n" + line;
@@ -504,7 +504,7 @@ public partial class InferenceWanVideoTestViewModel : InferenceGenerationViewMod
         }
     }
 
-    private static string GetComfyVideoFileName(string videoPath)
+    protected static string GetComfyVideoFileName(string videoPath)
     {
         var info = new FileInfo(videoPath);
         var key = $"{info.FullName}|{info.Length}|{info.LastWriteTimeUtc.Ticks}";
@@ -589,7 +589,7 @@ public partial class InferenceWanVideoTestViewModel : InferenceGenerationViewMod
         );
     }
 
-    private string ResolveFfmpegTool(string exeName)
+    protected string ResolveFfmpegTool(string exeName)
     {
         var pathEnv = Environment.GetEnvironmentVariable("PATH") ?? string.Empty;
         foreach (var dir in pathEnv.Split(Path.PathSeparator))
@@ -632,7 +632,7 @@ public partial class InferenceWanVideoTestViewModel : InferenceGenerationViewMod
         return string.Empty;
     }
 
-    private static async Task<(int ExitCode, string Stderr)> RunFfmpegAsync(
+    protected static async Task<(int ExitCode, string Stderr)> RunFfmpegAsync(
         string ffmpeg,
         string arguments,
         CancellationToken cancellationToken
@@ -665,7 +665,7 @@ public partial class InferenceWanVideoTestViewModel : InferenceGenerationViewMod
     /// the coordinate space used by GetVideoComponents frames and ImageCompositeMasked.
     /// Falls back to the sampler dimensions when the video cannot be probed.
     /// </summary>
-    private (int Width, int Height) GetDrivingVideoFrameSize()
+    protected (int Width, int Height) GetDrivingVideoFrameSize()
     {
         if (
             cachedDrivingVideoFrameSize is { } cached
@@ -1545,7 +1545,9 @@ public partial class InferenceWanVideoTestViewModel : InferenceGenerationViewMod
         }
     }
 
-    private static Dictionary<string, (long Ticks, long Length)> SnapshotComfyOutputVideos(string? outputDir)
+    protected static Dictionary<string, (long Ticks, long Length)> SnapshotComfyOutputVideos(
+        string? outputDir
+    )
     {
         var snapshot = new Dictionary<string, (long Ticks, long Length)>(StringComparer.OrdinalIgnoreCase);
         if (string.IsNullOrEmpty(outputDir) || !Directory.Exists(outputDir))
@@ -1566,7 +1568,7 @@ public partial class InferenceWanVideoTestViewModel : InferenceGenerationViewMod
         return snapshot;
     }
 
-    private static async Task<string?> DiscoverChunkVideoAsync(
+    protected static async Task<string?> DiscoverChunkVideoAsync(
         string? outputDir,
         IReadOnlyDictionary<string, (long Ticks, long Length)> before,
         DateTime startedUtc,

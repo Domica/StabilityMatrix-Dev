@@ -19,29 +19,24 @@ public static class ZImageModelExtensions
         "z_image_turbo_bf16.safetensors",
         "z_image_turbo_fp16.safetensors",
         "z_image_turbo.safetensors",
-        
         // Text encoders
         "qwen_3_4b.safetensors",
-        
         // VAE (when specifically in Z-Image context)
-        "ae.safetensors"
+        "ae.safetensors",
     };
 
     /// <summary>
     /// Patterns that identify Z-Image related files
     /// </summary>
-    private static readonly string[] ZImagePatterns =
-    {
-        "z_image",
-        "zimage",
-        "z-image"
-    };
+    private static readonly string[] ZImagePatterns = { "z_image", "zimage", "z-image" };
 
     /// <summary>
     /// Cached architecture detection results, keyed by absolute file path.
     /// </summary>
-    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, bool>
-        ArchitectureCache = new();
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<
+        string,
+        bool
+    > ArchitectureCache = new();
 
     /// <summary>
     /// Detects whether a safetensors file uses the Z-Image (Lumina2) architecture
@@ -62,42 +57,60 @@ public static class ZImageModelExtensions
         if (!filePath.EndsWith(".safetensors", StringComparison.OrdinalIgnoreCase))
             return false;
 
-        return ArchitectureCache.GetOrAdd(filePath, static path =>
-        {
-            try
+        return ArchitectureCache.GetOrAdd(
+            filePath,
+            static path =>
             {
-                if (!File.Exists(path))
-                    return false;
+                try
+                {
+                    if (!File.Exists(path))
+                        return false;
 
-                using var stream = File.OpenRead(path);
+                    using var stream = File.OpenRead(path);
 
-                // 8 bytes: little-endian uint64 with the length of the JSON header
-                Span<byte> lengthBuffer = stackalloc byte[8];
-                stream.ReadExactly(lengthBuffer);
-                var jsonLength = System.Buffers.Binary.BinaryPrimitives.ReadUInt64LittleEndian(
-                    lengthBuffer
-                );
-
-                const ulong MAX_ALLOWED_JSON_LENGTH = 100 * 1024 * 1024;
-                if (jsonLength is 0 or > MAX_ALLOWED_JSON_LENGTH)
-                    return false;
-
-                var jsonBytes = new byte[(int)jsonLength];
-                stream.ReadExactly(jsonBytes);
-                var header = System.Text.Encoding.UTF8.GetString(jsonBytes);
-
-                // "layers" is the Z-Image/Lumina2 block name, "blocks" is used by Wan.
-                return header.Contains("\"model.diffusion_model.layers.", StringComparison.Ordinal)
-                    && header.Contains(
-                        "\"model.diffusion_model.cap_embedder.",
-                        StringComparison.Ordinal
+                    // 8 bytes: little-endian uint64 with the length of the JSON header
+                    Span<byte> lengthBuffer = stackalloc byte[8];
+                    stream.ReadExactly(lengthBuffer);
+                    var jsonLength = System.Buffers.Binary.BinaryPrimitives.ReadUInt64LittleEndian(
+                        lengthBuffer
                     );
+
+                    const ulong MAX_ALLOWED_JSON_LENGTH = 100 * 1024 * 1024;
+                    if (jsonLength is 0 or > MAX_ALLOWED_JSON_LENGTH)
+                        return false;
+
+                    var jsonBytes = new byte[(int)jsonLength];
+                    stream.ReadExactly(jsonBytes);
+                    var header = System.Text.Encoding.UTF8.GetString(jsonBytes);
+
+                    // "layers" is the Z-Image/Lumina2 block name, "blocks" is used by Wan.
+                    // Some community exports (e.g. BigLoveZ_ZT1_fp8) omit the
+                    // "model.diffusion_model." prefix entirely, so accept both forms.
+                    // noise_refiner is Z-Image specific and guards against false positives
+                    // from other architectures that also happen to use "layers.*".
+                    var hasLayers =
+                        header.Contains("\"model.diffusion_model.layers.", StringComparison.Ordinal)
+                        || header.Contains("\"layers.", StringComparison.Ordinal);
+
+                    var hasCapEmbedder =
+                        header.Contains("\"model.diffusion_model.cap_embedder.", StringComparison.Ordinal)
+                        || header.Contains("\"cap_embedder.", StringComparison.Ordinal);
+
+                    var hasNoiseRefiner =
+                        header.Contains("\"noise_refiner.", StringComparison.Ordinal)
+                        || header.Contains(
+                            "\"model.diffusion_model.noise_refiner.",
+                            StringComparison.Ordinal
+                        );
+
+                    return hasLayers && hasCapEmbedder && hasNoiseRefiner;
+                }
+                catch
+                {
+                    return false;
+                }
             }
-            catch
-            {
-                return false;
-            }
-        });
+        );
     }
 
     /// <summary>
@@ -109,14 +122,13 @@ public static class ZImageModelExtensions
             return false;
 
         var fileName = Path.GetFileName(filePath);
-        
+
         // Check against known files
         if (KnownZImageFiles.Contains(fileName))
             return true;
 
         // Check against patterns
-        return ZImagePatterns.Any(pattern => 
-            fileName.Contains(pattern, StringComparison.OrdinalIgnoreCase));
+        return ZImagePatterns.Any(pattern => fileName.Contains(pattern, StringComparison.OrdinalIgnoreCase));
     }
 
     /// <summary>
@@ -137,7 +149,7 @@ public static class ZImageModelExtensions
             "text_encoders" when fileName.Contains("qwen") => ZImageComponentType.TextEncoder,
             "vae" when fileName.Contains("ae") => ZImageComponentType.VAE,
             "loras" when fileName.Contains("z_image") => ZImageComponentType.Lora,
-            _ => IdentifyByFileName(fileName)
+            _ => IdentifyByFileName(fileName),
         };
     }
 
@@ -145,13 +157,13 @@ public static class ZImageModelExtensions
     {
         if (fileName.Contains("z_image_turbo") && !fileName.Contains("lora"))
             return ZImageComponentType.DiffusionModel;
-        
+
         if (fileName.Contains("qwen"))
             return ZImageComponentType.TextEncoder;
-        
+
         if (fileName.StartsWith("ae."))
             return ZImageComponentType.VAE;
-        
+
         if (fileName.Contains("z_image") && fileName.Contains("lora"))
             return ZImageComponentType.Lora;
 
@@ -174,7 +186,7 @@ public static class ZImageModelExtensions
             ZImageComponentType.TextEncoder => $"Qwen Text Encoder (Z-Image)",
             ZImageComponentType.VAE => $"Z-Image VAE",
             ZImageComponentType.Lora => baseName.Replace("_z_image", " (Z-Image LoRA)"),
-            _ => baseName
+            _ => baseName,
         };
     }
 
@@ -219,7 +231,7 @@ public enum ZImageComponentType
     DiffusionModel,
     TextEncoder,
     VAE,
-    Lora
+    Lora,
 }
 
 /// <summary>
@@ -230,16 +242,19 @@ public class ZImageValidationResult
     public bool HasDiffusionModel { get; set; }
     public bool HasTextEncoder { get; set; }
     public bool HasVAE { get; set; }
-    
+
     public bool IsComplete => HasDiffusionModel && HasTextEncoder && HasVAE;
-    
+
     public IEnumerable<string> MissingComponents
     {
         get
         {
-            if (!HasDiffusionModel) yield return "Z-Image Turbo Diffusion Model";
-            if (!HasTextEncoder) yield return "Qwen Text Encoder";
-            if (!HasVAE) yield return "Z-Image VAE";
+            if (!HasDiffusionModel)
+                yield return "Z-Image Turbo Diffusion Model";
+            if (!HasTextEncoder)
+                yield return "Qwen Text Encoder";
+            if (!HasVAE)
+                yield return "Z-Image VAE";
         }
     }
 }

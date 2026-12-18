@@ -19,6 +19,27 @@ public class CivitBaseModelTypeService(
     private const string CacheId = "BaseModelTypes";
     private static readonly TimeSpan CacheExpiration = TimeSpan.FromHours(24);
 
+    // Base models used by local fine-tunes that CivitAI's base-model list does not
+    // return. Without these, the checkpoint filter drops those models and, worse,
+    // rewrites SelectedBaseModels on startup, removing them from settings.
+    private static readonly string[] ExtraLocalBaseModelTypes =
+    [
+        "ZImageTurbo",
+        "MOSS-Image",
+        "Krea 2",
+        "Wan Video",
+    ];
+
+    private static List<string> WithExtraLocalTypes(IEnumerable<string> models)
+    {
+        var all = new HashSet<string>(models, StringComparer.OrdinalIgnoreCase);
+        foreach (var extra in ExtraLocalBaseModelTypes)
+        {
+            all.Add(extra);
+        }
+        return all.ToList();
+    }
+
     /// <summary>
     /// Gets the list of base model types, using cache if available and not expired
     /// </summary>
@@ -60,6 +81,8 @@ public class CivitBaseModelTypeService(
                 await dbContext.UpsertCivitBaseModelTypeCacheEntry(cacheEntry);
             }
 
+            civitBaseModels = WithExtraLocalTypes(civitBaseModels);
+
             if (includeAllOption)
             {
                 civitBaseModels.Insert(0, CivitBaseModelType.All.ToString());
@@ -79,8 +102,10 @@ public class CivitBaseModelTypeService(
 
             // Return cached results if available, even if expired
             var expiredCache = await dbContext.GetCivitBaseModelTypeCacheEntry(CacheId);
-            return expiredCache?.ModelTypes
-                ?? Enum.GetValues<CivitBaseModelType>().Select(b => b.GetStringValue()).ToList();
+            return WithExtraLocalTypes(
+                expiredCache?.ModelTypes
+                    ?? Enum.GetValues<CivitBaseModelType>().Select(b => b.GetStringValue()).ToList()
+            );
         }
     }
 

@@ -23,10 +23,12 @@ public static class InferenceProjectTypeExtensions
             InferenceProjectType.WanVideoInpaint => typeof(InferenceWanVideoInpaintViewModel),
             InferenceProjectType.WanAnimate => typeof(InferenceWanAnimateViewModel),
             InferenceProjectType.WanVideoTest => typeof(InferenceWanVideoTestViewModel),
+            InferenceProjectType.WanVideoTest2 => typeof(InferenceWanVideoTest2ViewModel),
             InferenceProjectType.MinimaxDirector => typeof(InferenceMinimaxDirectorViewModel),
             InferenceProjectType.VideoUpscale => typeof(InferenceVideoUpscaleViewModel),
             InferenceProjectType.MultiImageToImage => typeof(InferenceMultiImageToImageViewModel),
             InferenceProjectType.VideoStory => typeof(InferenceVideoStoryViewModel),
+            InferenceProjectType.VideoDialogFix => typeof(InferenceVideoDialogFixViewModel),
             InferenceProjectType.Unknown => null,
             _ => throw new ArgumentOutOfRangeException(nameof(type), type, null),
         };
