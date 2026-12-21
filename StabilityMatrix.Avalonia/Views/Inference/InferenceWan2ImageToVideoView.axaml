@@ -61,6 +61,24 @@
                                         Opacity="0.7"
                                         Text="Wan 2.2 TI2V 5B: select Wan2_2_VAE_bf16.safetensors (48ch, 1/16). The Wan 2.1 VAE (16ch, 1/8) is not compatible. The reference image is encoded into the first latent frames and protected by a noise_mask."
                                         TextWrapping="Wrap" />
+                                    <Grid x:CompileBindings="False" DataContext="{Binding ElementName=Dock, Path=DataContext}">
+                                        <ui:InfoBar
+                                            Title="Wan 2.2 resolution"
+                                            IsClosable="False"
+                                            IsOpen="{Binding IsWan22ResolutionWarningVisible}"
+                                            Message="{Binding Wan22ResolutionWarning}"
+                                            Severity="Warning">
+                                            <ui:InfoBar.ActionButton>
+                                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                                    <Button
+                                                        Padding="8,4"
+                                                        Command="{Binding ApplySafeWan22ResolutionCommand}"
+                                                        CommandParameter="portrait"
+                                                        Content="Use 704x1280 portrait" />
+                                                </StackPanel>
+                                            </ui:InfoBar.ActionButton>
+                                        </ui:InfoBar>
+                                    </Grid>
                                     <CheckBox
                                         Margin="4,6,4,4"
                                         x:CompileBindings="False"
