@@ -96,8 +96,8 @@
                 </ui:CommandBarButton>
                 <ui:CommandBarButton
                     Click="AddTabMenu_WanImgToVideo_OnClick"
-                    Label="Wan Image to Video"
-                    ToolTip.Tip="Wan Image to Video">
+                    Label="Wan 2.1 Image to Video"
+                    ToolTip.Tip="Wan 2.1 Image to Video">
                     <ui:CommandBarButton.IconSource>
                         <fluentIcons:SymbolIconSource FontSize="10" Symbol="VideoAdd" />
                     </ui:CommandBarButton.IconSource>

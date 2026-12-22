@@ -1,4 +1,6 @@
+using System.Collections.Specialized;
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using Injectio.Attributes;
 using StabilityMatrix.Avalonia.Models;
@@ -30,8 +32,42 @@ public class InferenceWanImageToVideoViewModel : InferenceWanTextToVideoViewMode
         SamplerCardViewModel.Width = 512;
         SamplerCardViewModel.Height = 512;
 
-        // Wan 2.2 GGUF (5B/TI2V) does not need CLIP Vision; enable manually for Wan 2.1 if needed
-        ModelCardViewModel.IsClipVisionEnabled = false;
+        // Wan 2.1 I2V relies on CLIP Vision to actually follow the reference image.
+        // Without clip_vision_output, WanImageToVideo only passes concat_latent_image
+        // and the model mostly follows the prompt. Enable it and auto-select the
+        // standard clip_vision_h encoder as soon as the model list is populated.
+        ModelCardViewModel.IsClipVisionEnabled = true;
+        ModelCardViewModel.ClientManager.ClipVisionModels.CollectionChanged += OnClipVisionModelsChanged;
+        TrySelectClipVisionModel();
+    }
+
+    private void OnClipVisionModelsChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        TrySelectClipVisionModel();
+    }
+
+    private void TrySelectClipVisionModel()
+    {
+        if (ModelCardViewModel.SelectedClipVisionModel is not null)
+            return;
+
+        var clipVision = ModelCardViewModel.ClientManager.ClipVisionModels.FirstOrDefault(m =>
+            m.FileName.Contains("clip_vision_h", StringComparison.OrdinalIgnoreCase)
+        );
+        if (clipVision is not null)
+        {
+            ModelCardViewModel.SelectedClipVisionModel = clipVision;
+        }
+    }
+
+    public override void LoadStateFromJsonObject(JsonObject state)
+    {
+        base.LoadStateFromJsonObject(state);
+
+        // Re-assert CLIP Vision for Wan 2.1 I2V: saved state from older builds may
+        // have IsClipVisionEnabled = false or no selected encoder.
+        ModelCardViewModel.IsClipVisionEnabled = true;
+        TrySelectClipVisionModel();
     }
 
     [JsonPropertyName("ImageLoader")]
