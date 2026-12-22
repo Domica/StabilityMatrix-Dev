@@ -48,6 +48,15 @@ public class WanSamplerCardViewModel : SamplerCardViewModel
     /// </summary>
     public bool UseWan22Ti2V { get; set; }
 
+    /// <summary>
+    /// When true (Wan 2.1 I2V / VACE only), passes the start image as
+    /// <c>ref_pad_image</c> to <c>WanImageToVideo</c>. This fills the conditioning
+    /// frames after start_image with the reference instead of gray (SVI-style
+    /// anti-drift padding), helping the model stay faithful to the reference image
+    /// without pinning frames. Has no effect on the Wan 2.2 TI2V graph.
+    /// </summary>
+    public bool UseRefPadImage { get; set; } = true;
+
     public override void ApplyStep(ModuleApplyStepEventArgs e)
     {
         if (EnableAddons)
@@ -126,6 +135,8 @@ public class WanSamplerCardViewModel : SamplerCardViewModel
                     );
                 }
 
+                var startImage = e.Builder.GetPrimaryAsImage();
+
                 var wanImageToVideo = e.Nodes.AddTypedNode(
                     new ComfyNodeBuilder.WanImageToVideo
                     {
@@ -134,7 +145,8 @@ public class WanSamplerCardViewModel : SamplerCardViewModel
                         Negative = conditioning.Negative,
                         Vae = e.Builder.Connections.GetDefaultVAE(),
                         ClipVisionOutput = clipVisionEncode?.Output,
-                        StartImage = e.Builder.GetPrimaryAsImage(),
+                        StartImage = startImage,
+                        RefPadImage = UseRefPadImage ? startImage : null,
                         Width = Width,
                         Height = Height,
                         Length = Length,

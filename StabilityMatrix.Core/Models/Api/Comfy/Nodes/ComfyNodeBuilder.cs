@@ -677,6 +677,11 @@ public class ComfyNodeBuilder
         // When null, the node is built without the clip_embeds input.
         public ClipVisionOutputNodeConnection? ClipVisionOutput { get; init; }
         public required ImageNodeConnection StartImage { get; init; }
+
+        // SVI-style anti-drift padding: fills the image-conditioning frames after start_image
+        // with this image instead of gray, anchoring identity without pinning frames. Pass the
+        // same start image to keep Wan 2.1 I2V / VACE faithful to the reference.
+        public ImageNodeConnection? RefPadImage { get; init; }
         public required int Width { get; init; }
         public required int Height { get; init; }
         public required int Length { get; init; }
